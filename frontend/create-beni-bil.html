@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Beni Bil Düellosu Oluştur - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>🎯 Beni Bil</h1>
+        <button class="icon-btn" onclick="showHelp()">?</button>
+    </div>
+
+    <div class="mobile-container">
+        <!-- Step Indicator -->
+        <div class="mobile-card" style="background: var(--gradient-1); margin-top: 1rem;">
+            <h3 style="margin: 0 0 0.5rem 0;">Düello Oluştur</h3>
+            <p style="opacity: 0.9; margin: 0;">Arkadaşların seni ne kadar tanıyor? Test et!</p>
+        </div>
+
+        <!-- AI Helper Card -->
+        <div class="mobile-card" style="background: rgba(102, 126, 234, 0.1); border: 2px dashed #667eea;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2.5rem;">🤖</div>
+                <div>
+                    <h4 style="margin: 0 0 0.25rem 0;">AI Asistanı</h4>
+                    <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">
+                        Sorularınızı otomatik oluşturuyorum
+                    </p>
+                </div>
+            </div>
+            <button class="btn-mobile btn-secondary" onclick="generateWithAI()">
+                🤖 AI ile Otomatik Oluştur
+            </button>
+        </div>
+
+        <!-- Question Count Selection -->
+        <div class="mobile-card">
+            <h4>Kaç Soru?</h4>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1rem;">
+                <button class="btn-mobile btn-outline question-count-btn active" data-count="5" onclick="selectQuestionCount(5)">5</button>
+                <button class="btn-mobile btn-outline question-count-btn" data-count="7" onclick="selectQuestionCount(7)">7</button>
+                <button class="btn-mobile btn-outline question-count-btn" data-count="10" onclick="selectQuestionCount(10)">10</button>
+            </div>
+        </div>
+
+        <!-- Questions Container -->
+        <div id="questionsContainer">
+            <!-- Dynamically added -->
+        </div>
+
+        <!-- Manual Add Question -->
+        <button class="btn-mobile btn-outline" onclick="addManualQuestion()">
+            + Manuel Soru Ekle
+        </button>
+
+        <!-- Create Duel Button -->
+        <div style="position: fixed; bottom: 80px; left: 0; right: 0; padding: 1rem; background: var(--dark); border-top: 1px solid rgba(255,255,255,0.1);">
+            <button class="btn-mobile btn-primary" onclick="createDuel()" id="createBtn" disabled>
+                Düello Oluştur
+            </button>
+        </div>
+    </div>
+
+    <!-- Question Modal -->
+    <div id="questionModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0;">Soru Düzenle</h3>
+                <button class="icon-btn" onclick="closeQuestionModal()">✕</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Soru</label>
+                <textarea class="input-mobile" id="editQuestionText" rows="3" placeholder="Sorunuzu yazın..."></textarea>
+            </div>
+
+            <div class="ai-badge" style="margin-bottom: 1rem; cursor: pointer;" onclick="aiGenerateOptions()">
+                🤖 AI'dan şık önerileri al
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Şıklar</label>
+                <div id="optionsContainer"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Doğru Cevap</label>
+                <select class="input-mobile" id="correctAnswerSelect">
+                    <option value="0">Şık 1</option>
+                    <option value="1">Şık 2</option>
+                    <option value="2">Şık 3</option>
+                    <option value="3">Şık 4</option>
+                </select>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="saveQuestion()">Kaydet</button>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🎉</div>
+                <h2>Düello Hazır!</h2>
+                <p style="color: var(--text-gray);">Arkadaşlarınla paylaş ve seni ne kadar tanıdıklarını gör!</p>
+            </div>
+
+            <div class="link-share-card">
+                <h3>📤 Paylaş</h3>
+                <div class="link-input-container">
+                    <input type="text" class="link-input" id="shareLinkInput" readonly>
+                    <button class="copy-btn" onclick="copyLink()">Kopyala</button>
+                </div>
+
+                <div class="share-buttons">
+                    <button class="share-btn" onclick="shareWhatsApp()">📱 WhatsApp</button>
+                    <button class="share-btn" onclick="shareInstagram()">📸 Instagram</button>
+                    <button class="share-btn" onclick="shareTwitter()">🐦 Twitter</button>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()">Ana Sayfaya Dön</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let questionCount = 5;
+        let questions = [];
+        let currentEditIndex = null;
+        let shareLink = '';
+
+        // AI ile otomatik oluştur
+        async function generateWithAI() {
+            showLoading('AI sorular oluşturuyor...');
+
+            try {
+                // API'ye istek at (demo için simüle ediyoruz)
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                // AI soruları
+                const aiQuestions = [
+                    {
+                        text: 'En sevdiğim renk nedir?',
+                        options: ['Mavi', 'Kırmızı', 'Yeşil', 'Sarı'],
+                        correctIndex: 0
+                    },
+                    {
+                        text: 'Hafta sonu genelde ne yapmayı severim?',
+                        options: ['Evde dinlenmek', 'Dışarıda eğlenmek', 'Spor yapmak', 'Arkadaşlarla vakit geçirmek'],
+                        correctIndex: 1
+                    },
+                    {
+                        text: 'En sevdiğim yemek türü?',
+                        options: ['İtalyan', 'Türk', 'Uzak Doğu', 'Fast Food'],
+                        correctIndex: 1
+                    },
+                    {
+                        text: 'Müzik zevkim?',
+                        options: ['Pop', 'Rock', 'Rap', 'Klasik'],
+                        correctIndex: 0
+                    },
+                    {
+                        text: 'Tatilde nereyi tercih ederim?',
+                        options: ['Deniz', 'Dağ', 'Şehir turu', 'Köy'],
+                        correctIndex: 0
+                    },
+                    {
+                        text: 'Kahve mi çay mı?',
+                        options: ['Kahve', 'Çay', 'İkisi de', 'Hiçbiri'],
+                        correctIndex: 0
+                    },
+                    {
+                        text: 'En sevdiğim mevsim?',
+                        options: ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'],
+                        correctIndex: 1
+                    },
+                    {
+                        text: 'Gece kuşu mu sabah insanı mı?',
+                        options: ['Gece kuşuyum', 'Sabah insanıyım', 'İkisi de değil'],
+                        correctIndex: 1
+                    },
+                    {
+                        text: 'Spor yapar mısın?',
+                        options: ['Düzenli yaparım', 'Ara sıra', 'Nadiren', 'Hiç'],
+                        correctIndex: 1
+                    },
+                    {
+                        text: 'En sevdiğim film türü?',
+                        options: ['Aksiyon', 'Komedi', 'Drama', 'Bilim Kurgu'],
+                        correctIndex: 1
+                    }
+                ];
+
+                questions = aiQuestions.slice(0, questionCount);
+                renderQuestions();
+                hideLoading();
+                linkSystem.showToast('✨ AI ' + questionCount + ' soru oluşturdu!');
+
+                // Create butonunu aktif et
+                document.getElementById('createBtn').disabled = false;
+
+            } catch (error) {
+                hideLoading();
+                linkSystem.showToast('Hata oluştu!', 3000);
+            }
+        }
+
+        function selectQuestionCount(count) {
+            questionCount = count;
+            document.querySelectorAll('.question-count-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (parseInt(btn.dataset.count) === count) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = 'mobile-card';
+                card.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <h4 style="margin: 0;">Soru ${index + 1}</h4>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="icon-btn" style="width: 35px; height: 35px; font-size: 1rem;" onclick="editQuestion(${index})">✏️</button>
+                            <button class="icon-btn" style="width: 35px; height: 35px; font-size: 1rem;" onclick="deleteQuestion(${index})">🗑️</button>
+                        </div>
+                    </div>
+                    <p style="margin: 0.5rem 0; font-weight: 500;">${q.text}</p>
+                    <div style="display: grid; gap: 0.25rem; font-size: 0.9rem; color: var(--text-gray);">
+                        ${q.options.map((opt, i) => `
+                            <div style="padding: 0.25rem 0;">
+                                ${i === q.correctIndex ? '✅' : '⚪'} ${opt}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="ai-badge" style="margin-top: 0.5rem;">🤖 AI Üretildi</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addManualQuestion() {
+            currentEditIndex = questions.length;
+            questions.push({
+                text: '',
+                options: ['', '', '', ''],
+                correctIndex: 0
+            });
+
+            document.getElementById('editQuestionText').value = '';
+            renderOptionsEditor(['', '', '', '']);
+            document.getElementById('questionModal').classList.add('active');
+        }
+
+        function editQuestion(index) {
+            currentEditIndex = index;
+            const q = questions[index];
+
+            document.getElementById('editQuestionText').value = q.text;
+            document.getElementById('correctAnswerSelect').value = q.correctIndex;
+            renderOptionsEditor(q.options);
+
+            document.getElementById('questionModal').classList.add('active');
+        }
+
+        function renderOptionsEditor(options) {
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+
+            options.forEach((opt, i) => {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'input-mobile';
+                input.placeholder = `Şık ${i + 1}`;
+                input.value = opt;
+                input.dataset.optionIndex = i;
+                container.appendChild(input);
+            });
+        }
+
+        async function aiGenerateOptions() {
+            const questionText = document.getElementById('editQuestionText').value;
+
+            if (!questionText) {
+                linkSystem.showToast('Önce soru yazın!');
+                return;
+            }
+
+            showLoading('AI şıklar üretiyor...');
+
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            // AI generated options
+            const generated = [
+                'Seçenek A',
+                'Seçenek B',
+                'Seçenek C',
+                'Seçenek D'
+            ];
+
+            renderOptionsEditor(generated);
+            hideLoading();
+            linkSystem.showToast('✨ AI şıklar oluşturdu!');
+        }
+
+        function saveQuestion() {
+            const text = document.getElementById('editQuestionText').value;
+            const options = Array.from(document.querySelectorAll('#optionsContainer input')).map(input => input.value);
+            const correctIndex = parseInt(document.getElementById('correctAnswerSelect').value);
+
+            if (!text || options.some(opt => !opt)) {
+                linkSystem.showToast('Tüm alanları doldurun!');
+                return;
+            }
+
+            questions[currentEditIndex] = { text, options, correctIndex };
+            renderQuestions();
+            closeQuestionModal();
+
+            // Create butonunu aktif et
+            document.getElementById('createBtn').disabled = false;
+        }
+
+        function deleteQuestion(index) {
+            if (confirm('Bu soruyu silmek istediğinize emin misiniz?')) {
+                questions.splice(index, 1);
+                renderQuestions();
+
+                if (questions.length === 0) {
+                    document.getElementById('createBtn').disabled = true;
+                }
+            }
+        }
+
+        function closeQuestionModal() {
+            document.getElementById('questionModal').classList.remove('active');
+        }
+
+        function createDuel() {
+            if (questions.length === 0) {
+                linkSystem.showToast('En az 1 soru eklemelisiniz!');
+                return;
+            }
+
+            showLoading('Düello oluşturuluyor...');
+
+            setTimeout(() => {
+                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser"}');
+
+                // Link oluştur
+                shareLink = linkSystem.createBeniBilLink(questions, userData.username);
+
+                hideLoading();
+                document.getElementById('shareLinkInput').value = shareLink;
+                document.getElementById('shareModal').classList.add('active');
+            }, 1000);
+        }
+
+        function copyLink() {
+            linkSystem.copyLink(shareLink);
+        }
+
+        function shareWhatsApp() {
+            linkSystem.shareWhatsApp(shareLink, '🎯 Beni ne kadar tanıyorsun? Düelloya katıl!');
+        }
+
+        function shareInstagram() {
+            linkSystem.shareInstagram(shareLink, 'Beni Bil düellosu');
+        }
+
+        function shareTwitter() {
+            linkSystem.shareTwitter(shareLink, 'Beni ne kadar tanıyorsun? Düelloya katıl! 🎯');
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function showHelp() {
+            alert('Beni Bil Düellosu:\n\n1. AI ile otomatik sorular oluştur veya manuel ekle\n2. Doğru cevapları işaretle\n3. Linki arkadaşlarınla paylaş\n4. Seni ne kadar tanıdıklarını gör!');
+        }
+
+        function showLoading(message) {
+            const loading = document.createElement('div');
+            loading.id = 'loadingOverlay';
+            loading.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            loading.innerHTML = `
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 1rem; color: white;">${message}</p>
+                </div>
+            `;
+            document.body.appendChild(loading);
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loadingOverlay');
+            if (loading) loading.remove();
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Auto-generate on load için bir button eklenebilir
+        });
+    </script>
+</body>
+</html>

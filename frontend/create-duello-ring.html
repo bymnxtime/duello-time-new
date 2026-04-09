@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Düello Ring - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>⚔️ Düello Ring</h1>
+        <button class="icon-btn" onclick="showHelp()">?</button>
+    </div>
+
+    <div class="mobile-container">
+        <!-- Hero Card -->
+        <div class="mobile-card" style="background: var(--gradient-2); margin-top: 1rem; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">⚔️</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Düello Ring</h2>
+            <p style="opacity: 0.9; margin: 0;">Anahtar kelime gir, AI sana sorular oluştursun!</p>
+        </div>
+
+        <!-- Keyword Input -->
+        <div class="mobile-card">
+            <h3>Anahtar Kelime</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                Düellonun konusunu belirle. Örn: Fenerbahçe, Tarih, Siyaset, Teknoloji...
+            </p>
+
+            <input
+                type="text"
+                class="input-mobile"
+                id="keywordInput"
+                placeholder="Anahtar kelime..."
+                style="margin-bottom: 0.5rem;"
+            >
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;">
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Fenerbahçe')">⚽ Fenerbahçe</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Tarih')">📜 Tarih</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Siyaset')">🏛️ Siyaset</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Teknoloji')">💻 Teknoloji</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Müzik')">🎵 Müzik</span>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="mobile-card">
+            <h3>Ayarlar</h3>
+
+            <div class="form-group">
+                <label class="form-label">Soru Sayısı</label>
+                <select class="input-mobile" id="questionCountSelect">
+                    <option value="5">5 Soru</option>
+                    <option value="7">7 Soru</option>
+                    <option value="10" selected>10 Soru</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Zorluk Seviyesi</label>
+                <select class="input-mobile" id="difficultySelect">
+                    <option value="easy">Kolay</option>
+                    <option value="medium" selected>Orta</option>
+                    <option value="hard">Zor</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- AI Generation -->
+        <div class="mobile-card" style="background: rgba(78, 205, 196, 0.1); border: 2px solid var(--secondary);">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2.5rem;">🤖</div>
+                <div style="flex: 1;">
+                    <h4 style="margin: 0 0 0.25rem 0;">AI Soru Üretimi</h4>
+                    <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">
+                        Anahtar kelimeye göre otomatik sorular
+                    </p>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-secondary" onclick="generateQuestions()" id="generateBtn">
+                🤖 AI ile Sorular Oluştur
+            </button>
+        </div>
+
+        <!-- Questions Preview -->
+        <div id="questionsPreview" style="display: none;">
+            <div class="mobile-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="margin: 0;">Oluşturulan Sorular</h3>
+                    <span class="badge badge-success" id="questionCountBadge">10 Soru</span>
+                </div>
+
+                <div id="questionsContainer">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- Create Duel -->
+            <button class="btn-mobile btn-primary" onclick="createDuel()" id="createBtn">
+                Düello Oluştur ve Paylaş
+            </button>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">⚔️</div>
+                <h2>Düello Hazır!</h2>
+                <p style="color: var(--text-gray);">
+                    <strong id="shareKeyword"></strong> konusunda düello başlat!
+                </p>
+            </div>
+
+            <div class="link-share-card">
+                <h3>📤 İstediğin Kadar Paylaş</h3>
+                <p style="font-size: 0.9rem; opacity: 0.9; margin-bottom: 1rem;">
+                    Bu link ile binlerce kişi katılabilir!
+                </p>
+
+                <div class="link-input-container">
+                    <input type="text" class="link-input" id="shareLinkInput" readonly>
+                    <button class="copy-btn" onclick="copyLink()">Kopyala</button>
+                </div>
+
+                <div class="share-buttons">
+                    <button class="share-btn" onclick="shareWhatsApp()">📱 WhatsApp</button>
+                    <button class="share-btn" onclick="shareInstagram()">📸 Instagram</button>
+                    <button class="share-btn" onclick="shareTwitter()">🐦 Twitter</button>
+                </div>
+            </div>
+
+            <div class="mobile-card" style="background: rgba(255, 230, 109, 0.1); margin-bottom: 1rem;">
+                <h4>💡 İpucu</h4>
+                <p style="font-size: 0.9rem; color: var(--text-gray); margin: 0;">
+                    • Linki story'de paylaş<br>
+                    • Arkadaş gruplarına gönder<br>
+                    • Sınırsız katılım!
+                </p>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()">Ana Sayfaya Dön</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let keyword = '';
+        let questions = [];
+        let shareLink = '';
+
+        function selectKeyword(kw) {
+            document.getElementById('keywordInput').value = kw;
+            keyword = kw;
+        }
+
+        async function generateQuestions() {
+            keyword = document.getElementById('keywordInput').value.trim();
+
+            if (!keyword) {
+                linkSystem.showToast('Lütfen bir anahtar kelime girin!');
+                return;
+            }
+
+            const questionCount = parseInt(document.getElementById('questionCountSelect').value);
+            const difficulty = document.getElementById('difficultySelect').value;
+
+            showLoading('AI sorular oluşturuyor...');
+
+            try {
+                // Simulated AI request
+                await new Promise(resolve => setTimeout(resolve, 2500));
+
+                // AI generated questions based on keyword
+                questions = generateKeywordQuestions(keyword, questionCount, difficulty);
+
+                hideLoading();
+                displayQuestions();
+                linkSystem.showToast(`✨ AI ${questionCount} soru oluşturdu!`);
+
+                document.getElementById('questionsPreview').style.display = 'block';
+                document.getElementById('questionsPreview').scrollIntoView({ behavior: 'smooth' });
+
+            } catch (error) {
+                hideLoading();
+                linkSystem.showToast('Hata oluştu!');
+            }
+        }
+
+        function generateKeywordQuestions(kw, count, diff) {
+            // Sample questions based on keyword
+            const questionBank = {
+                'fenerbahçe': [
+                    { text: 'Fenerbahçe kaç kez Süper Lig şampiyonu oldu?', options: ['19', '20', '28', '15'], correctIndex: 2 },
+                    { text: 'Fenerbahçe\'nin kurucusu kimdir?', options: ['Ziya Songülen', 'Nuuri Bosut', 'Ali Sami Yen', 'Mustafa Kemal'], correctIndex: 0 },
+                    { text: 'Fenerbahçe\'nin stadyumunun adı nedir?', options: ['Şükrü Saracoğlu', 'Ali Sami Yen', 'Türk Telekom', 'Vodafone Arena'], correctIndex: 0 },
+                    { text: 'Fenerbahçe hangi yıl kuruldu?', options: ['1903', '1905', '1907', '1910'], correctIndex: 2 },
+                    { text: 'Fenerbahçe\'nin renkleri nelerdir?', options: ['Sarı-Lacivert', 'Kırmızı-Beyaz', 'Siyah-Beyaz', 'Mavi-Kırmızı'], correctIndex: 0 }
+                ],
+                'tarih': [
+                    { text: 'Osmanlı İmparatorluğu hangi yılda kuruldu?', options: ['1299', '1453', '1071', '1326'], correctIndex: 0 },
+                    { text: 'İstanbul\'un fethi hangi yılda gerçekleşti?', options: ['1453', '1402', '1444', '1481'], correctIndex: 0 },
+                    { text: 'Cumhuriyet hangi tarihte ilan edildi?', options: ['29 Ekim 1923', '30 Ağustos 1922', '19 Mayıs 1919', '9 Eylül 1922'], correctIndex: 0 },
+                    { text: 'Atatürk hangi yılda doğdu?', options: ['1881', '1880', '1882', '1883'], correctIndex: 0 }
+                ],
+                'siyaset': [
+                    { text: 'Türkiye\'nin ilk cumhurbaşkanı kimdir?', options: ['Mustafa Kemal Atatürk', 'İsmet İnönü', 'Celal Bayar', 'Cemal Gürsel'], correctIndex: 0 },
+                    { text: 'TBMM kaç üyeden oluşur?', options: ['550', '600', '650', '700'], correctIndex: 1 }
+                ],
+                'teknoloji': [
+                    { text: 'İlk iPhone hangi yılda çıktı?', options: ['2005', '2006', '2007', '2008'], correctIndex: 2 },
+                    { text: 'Apple\'ın kurucusu kimdir?', options: ['Steve Jobs', 'Bill Gates', 'Elon Musk', 'Mark Zuckerberg'], correctIndex: 0 }
+                ]
+            };
+
+            let availableQuestions = questionBank[kw.toLowerCase()] || [
+                { text: `${kw} hakkında ne biliyorsun?`, options: ['Çok', 'Az', 'Orta', 'Hiç'], correctIndex: 0 },
+                { text: `${kw} ile ilk tanışman ne zaman?`, options: ['Çocukken', 'Gençken', 'Yakın zamanda', 'Hiç'], correctIndex: 0 }
+            ];
+
+            // Shuffle and take requested count
+            const shuffled = [...availableQuestions].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count);
+        }
+
+        function displayQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            document.getElementById('questionCountBadge').textContent = `${questions.length} Soru`;
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.style.cssText = 'background: var(--dark); padding: 1rem; border-radius: 10px; margin-bottom: 0.75rem;';
+                card.innerHTML = `
+                    <div style="font-weight: 600; margin-bottom: 0.5rem;">
+                        ${index + 1}. ${q.text}
+                    </div>
+                    <div style="display: grid; gap: 0.25rem; font-size: 0.9rem; color: var(--text-gray); margin-left: 1rem;">
+                        ${q.options.map((opt, i) => `
+                            <div>${i === q.correctIndex ? '✅' : '⚪'} ${opt}</div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function createDuel() {
+            if (!keyword || questions.length === 0) {
+                linkSystem.showToast('Önce sorular oluşturun!');
+                return;
+            }
+
+            showLoading('Düello oluşturuluyor...');
+
+            setTimeout(() => {
+                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser"}');
+
+                // Link oluştur
+                shareLink = linkSystem.createDuelloRingLink(keyword, questions, userData.username);
+
+                hideLoading();
+                document.getElementById('shareLinkInput').value = shareLink;
+                document.getElementById('shareKeyword').textContent = keyword;
+                document.getElementById('shareModal').classList.add('active');
+            }, 1000);
+        }
+
+        function copyLink() {
+            linkSystem.copyLink(shareLink);
+        }
+
+        function shareWhatsApp() {
+            linkSystem.shareWhatsApp(shareLink, `⚔️ ${keyword} konusunda düelloya davet! Katıl ve gücünü göster!`);
+        }
+
+        function shareInstagram() {
+            linkSystem.shareInstagram(shareLink, 'Düello Ring');
+        }
+
+        function shareTwitter() {
+            linkSystem.shareTwitter(shareLink, `⚔️ ${keyword} konusunda düelloya davet!`);
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function showHelp() {
+            alert('Düello Ring:\n\n1. Anahtar kelime gir (Fenerbahçe, Tarih, vb.)\n2. AI otomatik sorular oluşturur\n3. Linki istediğin kadar paylaş\n4. Binlerce kişi katılabilir!\n5. En yüksek skoru kim alacak?');
+        }
+
+        function showLoading(message) {
+            const loading = document.createElement('div');
+            loading.id = 'loadingOverlay';
+            loading.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            loading.innerHTML = `
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 1rem; color: white;">${message}</p>
+                </div>
+            `;
+            document.body.appendChild(loading);
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loadingOverlay');
+            if (loading) loading.remove();
+        }
+    </script>
+</body>
+</html>

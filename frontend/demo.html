@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duello Time - Demo</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <h1>🎮 Duello Time</h1>
+        <div class="header-actions">
+            <button class="icon-btn">🔔</button>
+        </div>
+    </div>
+
+    <div class="mobile-container">
+        <!-- User Card -->
+        <div class="mobile-card" style="background: var(--gradient-1); margin-top: 1rem;">
+            <h2 style="margin: 0 0 0.5rem 0;">Hoşgeldin! 👋</h2>
+            <p style="opacity: 0.9; margin: 0;">Düello oluştur ve arkadaşlarına meydan oku!</p>
+        </div>
+
+        <!-- Quick Demo -->
+        <div style="margin: 2rem 0;">
+            <h2 style="margin-bottom: 1rem;">Demo: Hızlı Başlat</h2>
+
+            <!-- Beni Bil Demo -->
+            <div class="mode-card" style="background: linear-gradient(135deg, var(--primary), var(--primary-dark));" onclick="demoBeniBil()">
+                <div class="mode-icon" style="background: rgba(255,255,255,0.2);">🎯</div>
+                <div class="mode-info">
+                    <h3>Beni Bil Demo</h3>
+                    <p>AI ile otomatik soru oluştur</p>
+                </div>
+                <span style="font-size: 1.5rem;">→</span>
+            </div>
+
+            <!-- Duello Ring Demo -->
+            <div class="mode-card" style="background: linear-gradient(135deg, var(--secondary), #3DB9B0);" onclick="demoDuelloRing()">
+                <div class="mode-icon" style="background: rgba(255,255,255,0.2);">⚔️</div>
+                <div class="mode-info">
+                    <h3>Düello Ring Demo</h3>
+                    <p>Anahtar kelime ile düello</p>
+                </div>
+                <span style="font-size: 1.5rem;">→</span>
+            </div>
+
+            <!-- Play Demo -->
+            <div class="mode-card" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="demoPlay()">
+                <div class="mode-icon" style="background: rgba(255,255,255,0.2);">🎮</div>
+                <div class="mode-info">
+                    <h3>Oyunu Dene</h3>
+                    <p>Hemen şimdi oyna!</p>
+                </div>
+                <span style="font-size: 1.5rem;">→</span>
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="mobile-card" style="background: rgba(102, 126, 234, 0.1); border: 2px dashed #667eea;">
+            <h3>📱 Demo Versiyonu</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem;">
+                Bu basit demo versiyonudur. Tüm özellikler çalışıyor!
+            </p>
+            <ul style="color: var(--text-gray); font-size: 0.9rem; margin: 1rem 0;">
+                <li>✅ AI ile soru üretimi</li>
+                <li>✅ Oyun mekaniği</li>
+                <li>✅ Zaman kontrolü</li>
+                <li>✅ Sonuç ekranı</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Demo Modal -->
+    <div id="demoModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;" id="demoIcon">🎯</div>
+                <h2 id="demoTitle">Beni Bil</h2>
+                <p style="color: var(--text-gray); margin: 1rem 0;" id="demoDesc">
+                    AI ile otomatik sorular oluşturuluyor...
+                </p>
+                <div class="spinner" style="margin: 2rem auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--dark); z-index: 9999; padding: 1rem;">
+        <div class="mobile-container">
+            <!-- Progress -->
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 10%;"></div>
+                </div>
+                <div class="progress-text">
+                    <span>Soru <span id="currentQ">1</span>/10</span>
+                    <span>Puan: <strong id="score">0</strong></span>
+                </div>
+            </div>
+
+            <!-- Question -->
+            <div class="question-card">
+                <div class="question-number">Soru <span id="qNum">1</span></div>
+                <div class="question-text" id="questionText">En sevdiğim renk nedir?</div>
+                <div class="timer-circle">
+                    <svg width="120" height="120">
+                        <circle class="timer-circle-bg" cx="60" cy="60" r="54"></circle>
+                        <circle class="timer-circle-progress" id="timerCircle" cx="60" cy="60" r="54"
+                                stroke-dasharray="339.292" stroke-dashoffset="0"></circle>
+                    </svg>
+                    <div class="timer-text" id="timerText">10</div>
+                </div>
+            </div>
+
+            <!-- Options -->
+            <div class="answer-options" id="answerOptions"></div>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="resultScreen" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--dark); z-index: 9999; padding: 1rem; overflow-y: auto;">
+        <div class="mobile-container" style="padding-top: 2rem;">
+            <div class="mobile-card" style="text-align: center;">
+                <div style="font-size: 5rem; margin-bottom: 1rem;">🏆</div>
+                <h1>Harika!</h1>
+                <p style="color: var(--text-gray); margin-bottom: 2rem;">
+                    <span id="finalScore">8</span>/10 doğru cevap!
+                </p>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: var(--success);" id="correctCount">8</div>
+                        <div class="stat-label">Doğru</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: var(--danger);" id="wrongCount">2</div>
+                        <div class="stat-label">Yanlış</div>
+                    </div>
+                </div>
+
+                <button class="btn-mobile btn-primary" style="margin-top: 2rem;" onclick="resetDemo()">
+                    Tekrar Oyna
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demo soruları
+        const demoQuestions = [
+            { text: 'En sevdiğim renk nedir?', options: ['Mavi', 'Kırmızı', 'Yeşil', 'Sarı'], correct: 0 },
+            { text: 'Hafta sonu ne yapmayı severim?', options: ['Evde dinlenmek', 'Dışarıda eğlenmek', 'Spor yapmak', 'Arkadaşlarla buluşmak'], correct: 1 },
+            { text: 'En sevdiğim yemek?', options: ['Pizza', 'Makarna', 'Burger', 'Sushi'], correct: 0 },
+            { text: 'Müzik zevkim?', options: ['Pop', 'Rock', 'Rap', 'Klasik'], correct: 1 },
+            { text: 'Tatilde nereyi tercih ederim?', options: ['Deniz', 'Dağ', 'Şehir turu', 'Köy'], correct: 0 },
+            { text: 'Kahve mi çay mı?', options: ['Kahve', 'Çay', 'İkisi de', 'Hiçbiri'], correct: 0 },
+            { text: 'Sabah mı akşam mı insanı?', options: ['Sabah', 'Akşam', 'İkisi de değil', 'Duruma göre'], correct: 1 },
+            { text: 'Spor yapar mısın?', options: ['Düzenli', 'Ara sıra', 'Nadiren', 'Hiç'], correct: 1 },
+            { text: 'En sevdiğim mevsim?', options: ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'], correct: 1 },
+            { text: 'Film türü tercihi?', options: ['Aksiyon', 'Komedi', 'Drama', 'Bilim Kurgu'], correct: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let correct = 0;
+        let timer = null;
+
+        function demoBeniBil() {
+            showDemoModal('🎯', 'Beni Bil', 'AI sorular oluşturuyor...');
+            setTimeout(() => {
+                closeDemoModal();
+                showToast('✨ AI 10 soru oluşturdu!');
+                setTimeout(demoPlay, 500);
+            }, 2000);
+        }
+
+        function demoDuelloRing() {
+            showDemoModal('⚔️', 'Düello Ring', 'Fenerbahçe soruları oluşturuluyor...');
+            setTimeout(() => {
+                closeDemoModal();
+                showToast('✨ AI Fenerbahçe soruları oluşturdu!');
+                setTimeout(demoPlay, 500);
+            }, 2000);
+        }
+
+        function demoPlay() {
+            currentQuestion = 0;
+            score = 0;
+            correct = 0;
+            document.getElementById('gameScreen').style.display = 'block';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= demoQuestions.length) {
+                showResults();
+                return;
+            }
+
+            const q = demoQuestions[currentQuestion];
+            document.getElementById('currentQ').textContent = currentQuestion + 1;
+            document.getElementById('qNum').textContent = currentQuestion + 1;
+            document.getElementById('questionText').textContent = q.text;
+            document.getElementById('score').textContent = score;
+
+            const progress = ((currentQuestion + 1) / demoQuestions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            renderOptions(q.options, q.correct);
+            startTimer();
+        }
+
+        function renderOptions(options, correctIndex) {
+            const container = document.getElementById('answerOptions');
+            container.innerHTML = '';
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'answer-option';
+                btn.textContent = opt;
+                btn.onclick = () => selectAnswer(idx, correctIndex);
+                container.appendChild(btn);
+            });
+        }
+
+        function startTimer() {
+            let timeLeft = 10;
+            document.getElementById('timerText').textContent = timeLeft;
+
+            const circle = document.getElementById('timerCircle');
+            const circumference = 339.292;
+
+            if (timer) clearInterval(timer);
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerText').textContent = timeLeft;
+
+                const offset = circumference - (timeLeft / 10) * circumference;
+                circle.style.strokeDashoffset = offset;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    selectAnswer(-1, 0);
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selected, correctIdx) {
+            clearInterval(timer);
+
+            const options = document.querySelectorAll('.answer-option');
+            options.forEach((opt, idx) => {
+                if (idx === correctIdx) {
+                    opt.classList.add('correct');
+                } else if (idx === selected && selected !== correctIdx) {
+                    opt.classList.add('wrong');
+                }
+            });
+
+            if (selected === correctIdx) {
+                score += 10;
+                correct++;
+                document.getElementById('score').textContent = score;
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 1500);
+        }
+
+        function showResults() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('resultScreen').style.display = 'block';
+
+            document.getElementById('finalScore').textContent = correct;
+            document.getElementById('correctCount').textContent = correct;
+            document.getElementById('wrongCount').textContent = (demoQuestions.length - correct);
+        }
+
+        function resetDemo() {
+            document.getElementById('resultScreen').style.display = 'none';
+        }
+
+        function showDemoModal(icon, title, desc) {
+            document.getElementById('demoIcon').textContent = icon;
+            document.getElementById('demoTitle').textContent = title;
+            document.getElementById('demoDesc').textContent = desc;
+            document.getElementById('demoModal').classList.add('active');
+        }
+
+        function closeDemoModal() {
+            document.getElementById('demoModal').classList.remove('active');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

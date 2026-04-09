@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ana Sayfa - Duello Time</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container navbar-container">
+            <div class="navbar-brand">🎮 DUELLO TIME</div>
+            <ul class="navbar-menu">
+                <li><a href="dashboard.html" class="navbar-link">Ana Sayfa</a></li>
+                <li><a href="leaderboard.html" class="navbar-link">Liderlik</a></li>
+                <li><a href="profile.html" class="navbar-link">Profil</a></li>
+                <li><button class="btn btn-primary" style="padding: 8px 20px;" onclick="logout()">Çıkış</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container" style="padding: 2rem 20px;">
+        <!-- User Welcome -->
+        <div class="card" style="background: var(--gradient-1); margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <img src="https://ui-avatars.com/api/?name=Demo+User&size=100&background=1A1A2E&color=fff" alt="Avatar" class="avatar avatar-lg">
+                <div>
+                    <h2 style="margin-bottom: 0.5rem;">Hoşgeldin, <span id="username">DemoUser</span>! 👋</h2>
+                    <div style="display: flex; gap: 1.5rem; margin-top: 0.5rem;">
+                        <div>
+                            <span class="badge badge-warning">Level 12</span>
+                        </div>
+                        <div>
+                            <strong>1,250 XP</strong>
+                        </div>
+                        <div>
+                            <strong>🏆 845 Puan</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-4" style="margin-bottom: 2rem;">
+            <div class="card text-center">
+                <div style="font-size: 2.5rem; color: var(--success);">25</div>
+                <p style="color: var(--text-gray); margin: 0;">Toplam Galibiyet</p>
+            </div>
+            <div class="card text-center">
+                <div style="font-size: 2.5rem; color: var(--danger);">8</div>
+                <p style="color: var(--text-gray); margin: 0;">Toplam Mağlubiyet</p>
+            </div>
+            <div class="card text-center">
+                <div style="font-size: 2.5rem; color: var(--accent-color);">5</div>
+                <p style="color: var(--text-gray); margin: 0;">Galibiyet Serisi</p>
+            </div>
+            <div class="card text-center">
+                <div style="font-size: 2.5rem; color: var(--secondary-color);">12</div>
+                <p style="color: var(--text-gray); margin: 0;">Rozetler</p>
+            </div>
+        </div>
+
+        <!-- Game Modes -->
+        <h2 style="margin-bottom: 1.5rem;">Oyun Modları</h2>
+        <div class="grid grid-3" style="margin-bottom: 2rem;">
+            <div class="card" style="cursor: pointer;" onclick="selectMode('beni-bil')">
+                <div style="font-size: 3rem; text-align: center; margin-bottom: 1rem;">🎯</div>
+                <h3 class="card-title text-center">Beni Bil</h3>
+                <p class="text-center" style="color: var(--text-gray); margin-bottom: 1rem;">
+                    Arkadaşların seni ne kadar tanıyor?
+                </p>
+                <button class="btn btn-primary btn-full">Başla</button>
+            </div>
+
+            <div class="card" style="cursor: pointer;" onclick="selectMode('beni-bul')">
+                <div style="font-size: 3rem; text-align: center; margin-bottom: 1rem;">🔍</div>
+                <h3 class="card-title text-center">Beni Bul</h3>
+                <p class="text-center" style="color: var(--text-gray); margin-bottom: 1rem;">
+                    İpuçlarından doğru kişiyi bul
+                </p>
+                <button class="btn btn-primary btn-full">Başla</button>
+            </div>
+
+            <div class="card" style="cursor: pointer;" onclick="selectMode('duello-ring')">
+                <div style="font-size: 3rem; text-align: center; margin-bottom: 1rem;">⚔️</div>
+                <h3 class="card-title text-center">Duello Ring</h3>
+                <p class="text-center" style="color: var(--text-gray); margin-bottom: 1rem;">
+                    1v1 hızlı bilgi savaşı
+                </p>
+                <button class="btn btn-secondary btn-full">Başla</button>
+            </div>
+
+            <div class="card" style="cursor: pointer;" onclick="selectMode('duello-date')">
+                <div style="font-size: 3rem; text-align: center; margin-bottom: 1rem;">💘</div>
+                <h3 class="card-title text-center">Duello Date</h3>
+                <p class="text-center" style="color: var(--text-gray); margin-bottom: 1rem;">
+                    Oyunla tanış, eğlen
+                </p>
+                <button class="btn btn-secondary btn-full">Başla</button>
+            </div>
+
+            <div class="card" style="cursor: pointer;" onclick="selectMode('zirve-yarisi')">
+                <div style="font-size: 3rem; text-align: center; margin-bottom: 1rem;">🏆</div>
+                <h3 class="card-title text-center">Zirve Yarışı</h3>
+                <p class="text-center" style="color: var(--text-gray); margin-bottom: 1rem;">
+                    Liderlik tablosunda yüksel
+                </p>
+                <button class="btn btn-secondary btn-full">Görüntüle</button>
+            </div>
+
+            <div class="card" style="cursor: pointer; background: var(--gradient-3);">
+                <div style="font-size: 3rem; text-align: center; margin-bottom: 1rem;">⭐</div>
+                <h3 class="card-title text-center">Premium</h3>
+                <p class="text-center" style="margin-bottom: 1rem;">
+                    Özel modlar ve daha fazlası
+                </p>
+                <button class="btn btn-outline btn-full" style="border-color: white; color: white;">Premium Ol</button>
+            </div>
+        </div>
+
+        <!-- Recent Duels -->
+        <h2 style="margin-bottom: 1.5rem;">Son Düellolar</h2>
+        <div class="grid grid-2">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <img src="https://ui-avatars.com/api/?name=Ayse+Yilmaz&size=50&background=FF6B6B&color=fff" alt="Opponent" class="avatar">
+                        <div>
+                            <strong>Ayşe Yılmaz</strong>
+                            <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Duello Ring</p>
+                        </div>
+                    </div>
+                    <span class="badge badge-success">Kazandın</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <div class="text-center">
+                        <strong style="font-size: 1.5rem; color: var(--success);">8</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Sen</p>
+                    </div>
+                    <div style="display: flex; align-items: center; font-size: 1.5rem; color: var(--text-gray);">-</div>
+                    <div class="text-center">
+                        <strong style="font-size: 1.5rem; color: var(--danger);">5</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Rakip</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <img src="https://ui-avatars.com/api/?name=Mehmet+Kaya&size=50&background=4ECDC4&color=fff" alt="Opponent" class="avatar">
+                        <div>
+                            <strong>Mehmet Kaya</strong>
+                            <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Beni Bil</p>
+                        </div>
+                    </div>
+                    <span class="badge badge-danger">Kaybettin</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <div class="text-center">
+                        <strong style="font-size: 1.5rem; color: var(--danger);">6</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Sen</p>
+                    </div>
+                    <div style="display: flex; align-items: center; font-size: 1.5rem; color: var(--text-gray);">-</div>
+                    <div class="text-center">
+                        <strong style="font-size: 1.5rem; color: var(--success);">9</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Rakip</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Challenges -->
+        <h2 style="margin-bottom: 1.5rem; margin-top: 2rem;">Bekleyen Düellolar</h2>
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <img src="https://ui-avatars.com/api/?name=Zeynep+Demir&size=50&background=FFE66D&color=1A1A2E" alt="Challenger" class="avatar">
+                    <div>
+                        <strong>Zeynep Demir</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">seni Duello Ring'e davet etti</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" style="padding: 8px 20px;">Kabul Et</button>
+                    <button class="btn btn-outline" style="padding: 8px 20px;">Reddet</button>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem;">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <img src="https://ui-avatars.com/api/?name=Can+Arslan&size=50&background=667eea&color=fff" alt="Challenger" class="avatar">
+                    <div>
+                        <strong>Can Arslan</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">seni Beni Bil'e davet etti</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" style="padding: 8px 20px;">Kabul Et</button>
+                    <button class="btn btn-outline" style="padding: 8px 20px;">Reddet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // Check if user is logged in
+        if (!localStorage.getItem('isLoggedIn')) {
+            window.location.href = '../index.html';
+        }
+
+        // Set username
+        const username = localStorage.getItem('username') || 'DemoUser';
+        document.getElementById('username').textContent = username;
+
+        function selectMode(mode) {
+            switch(mode) {
+                case 'beni-bil':
+                    window.location.href = 'beni-bil.html';
+                    break;
+                case 'duello-ring':
+                    window.location.href = 'duello-ring.html';
+                    break;
+                case 'zirve-yarisi':
+                    window.location.href = 'leaderboard.html';
+                    break;
+                default:
+                    alert(`${mode} modu yakında aktif olacak!`);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('username');
+            window.location.href = '../index.html';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Düello Oyna - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+    <style>
+        body {
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-spinner" style="min-height: 100vh;">
+        <div class="spinner"></div>
+        <p style="margin-top: 1rem;">Düello yükleniyor...</p>
+    </div>
+
+    <!-- Duel Info Screen -->
+    <div id="duelInfoScreen" class="mobile-container" style="display: none; padding-top: 2rem;">
+        <div class="mobile-card" style="text-align: center; padding: 2rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;" id="modeIcon">🎯</div>
+            <h2 id="modeTitle">Beni Bil</h2>
+            <p style="color: var(--text-gray); margin: 1rem 0;" id="modeDescription">
+                <span id="creatorName">Zeynep</span> seni düelloya davet etti!
+            </p>
+
+            <div class="stats-grid" style="margin: 2rem 0;">
+                <div class="stat-box">
+                    <div class="stat-value" id="questionCount">10</div>
+                    <div class="stat-label">Soru</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">10s</div>
+                    <div class="stat-label">Süre/Soru</div>
+                </div>
+            </div>
+
+            <div class="ai-badge" style="margin: 1rem auto; width: fit-content;">
+                🤖 AI tarafından oluşturuldu
+            </div>
+
+            <div style="margin-top: 2rem;">
+                <button class="btn-mobile btn-primary" onclick="startDuel()">
+                    Düelloya Başla
+                </button>
+            </div>
+        </div>
+
+        <!-- Duel Expired -->
+        <div id="expiredMessage" class="mobile-card" style="display: none; text-align: center; background: rgba(244, 67, 54, 0.1); border: 2px solid var(--danger);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">⏰</div>
+            <h3>Süre Dolmuş</h3>
+            <p style="color: var(--text-gray);">Bu düellonun süresi dolmuş. (24 saat geçerlilik)</p>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="mobile-container" style="display: none;">
+        <!-- Progress -->
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 10%;"></div>
+            </div>
+            <div class="progress-text">
+                <span>Soru <span id="currentQ">1</span>/<span id="totalQ">10</span></span>
+                <span>Puan: <strong id="score">0</strong></span>
+            </div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="question-card">
+            <div class="question-number">Soru <span id="qNum">1</span></div>
+            <div class="question-text" id="questionText">
+                Soru yükleniyor...
+            </div>
+
+            <!-- Timer Circle -->
+            <div class="timer-circle">
+                <svg width="120" height="120">
+                    <circle class="timer-circle-bg" cx="60" cy="60" r="54"></circle>
+                    <circle class="timer-circle-progress" id="timerCircle" cx="60" cy="60" r="54"
+                            stroke-dasharray="339.292" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="timer-text" id="timerText">10</div>
+            </div>
+        </div>
+
+        <!-- Answer Options -->
+        <div class="answer-options" id="answerOptions">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="resultsScreen" class="mobile-container" style="display: none; padding-top: 2rem;">
+        <div class="mobile-card" style="text-align: center;">
+            <div style="font-size: 5rem; margin-bottom: 1rem;" id="resultEmoji">🏆</div>
+            <h1 id="resultTitle">Harika Performans!</h1>
+            <p style="color: var(--text-gray); margin-bottom: 2rem;" id="resultMessage">
+                Toplam <span id="finalScore">8</span>/10 soruyu doğru bildin!
+            </p>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--success);" id="correctCount">8</div>
+                    <div class="stat-label">Doğru</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--danger);" id="wrongCount">2</div>
+                    <div class="stat-label">Yanlış</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--accent);" id="accuracyPercent">80%</div>
+                    <div class="stat-label">Doğruluk</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--secondary);" id="pointsEarned">+120</div>
+                    <div class="stat-label">Puan</div>
+                </div>
+            </div>
+
+            <!-- Share Results -->
+            <div style="margin-top: 2rem;">
+                <button class="btn-mobile btn-share" onclick="shareResults()">
+                    📤 Sonuçları Paylaş
+                </button>
+                <button class="btn-mobile btn-outline" style="margin-top: 0.5rem;" onclick="goToApp()">
+                    Ana Sayfaya Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let duelData = null;
+        let currentQuestion = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let timer = null;
+        let timeLeft = 10;
+
+        // Sayfa yüklendiğinde
+        window.onload = async function() {
+            try {
+                const duelId = linkSystem.extractDuelIdFromUrl();
+
+                if (!duelId) {
+                    showError('Geçersiz düello linki!');
+                    return;
+                }
+
+                // Düello verisini getir
+                duelData = linkSystem.getDuelData(duelId);
+
+                // Bilgileri göster
+                showDuelInfo();
+
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('duelInfoScreen').style.display = 'block';
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('duelInfoScreen').style.display = 'block';
+                document.getElementById('expiredMessage').style.display = 'block';
+            }
+        };
+
+        function showDuelInfo() {
+            const icons = {
+                'beni-bil': '🎯',
+                'duello-ring': '⚔️',
+                'zirve-yarisi': '🏆',
+                'duello-date': '💘'
+            };
+
+            const titles = {
+                'beni-bil': 'Beni Bil',
+                'duello-ring': 'Düello Ring',
+                'zirve-yarisi': 'Zirve Yarışı',
+                'duello-date': 'Duello Date'
+            };
+
+            document.getElementById('modeIcon').textContent = icons[duelData.mode] || '🎮';
+            document.getElementById('modeTitle').textContent = titles[duelData.mode] || 'Düello';
+            document.getElementById('creatorName').textContent = duelData.creatorName || 'Bir arkadaşın';
+            document.getElementById('questionCount').textContent = duelData.questionCount || duelData.questions.length;
+        }
+
+        function startDuel() {
+            document.getElementById('duelInfoScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+
+            currentQuestion = 0;
+            score = 0;
+            correctAnswers = 0;
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= duelData.questions.length) {
+                showResults();
+                return;
+            }
+
+            const question = duelData.questions[currentQuestion];
+
+            // Update UI
+            document.getElementById('currentQ').textContent = currentQuestion + 1;
+            document.getElementById('totalQ').textContent = duelData.questions.length;
+            document.getElementById('qNum').textContent = currentQuestion + 1;
+            document.getElementById('questionText').textContent = question.text;
+            document.getElementById('score').textContent = score;
+
+            // Progress
+            const progress = ((currentQuestion + 1) / duelData.questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            // Render options
+            renderOptions(question.options);
+
+            // Start timer
+            startTimer();
+        }
+
+        function renderOptions(options) {
+            const container = document.getElementById('answerOptions');
+            container.innerHTML = '';
+
+            options.forEach((option, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'answer-option';
+                btn.textContent = option;
+                btn.onclick = () => selectAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function startTimer() {
+            timeLeft = duelData.timePerQuestion || 10;
+            document.getElementById('timerText').textContent = timeLeft;
+
+            const circle = document.getElementById('timerCircle');
+            const circumference = 339.292;
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerText').textContent = timeLeft;
+
+                const offset = circumference - (timeLeft / (duelData.timePerQuestion || 10)) * circumference;
+                circle.style.strokeDashoffset = offset;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    selectAnswer(-1); // Zaman doldu
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selectedIndex) {
+            clearInterval(timer);
+
+            const question = duelData.questions[currentQuestion];
+            const correctIndex = question.correctIndex;
+            const isCorrect = selectedIndex === correctIndex;
+
+            // Highlight
+            const options = document.querySelectorAll('.answer-option');
+            options.forEach((opt, idx) => {
+                if (idx === correctIndex) {
+                    opt.classList.add('correct');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    opt.classList.add('wrong');
+                }
+            });
+
+            // Update score
+            if (isCorrect) {
+                score += 10;
+                correctAnswers++;
+                document.getElementById('score').textContent = score;
+            }
+
+            // Next question after delay
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 1500);
+        }
+
+        function showResults() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('resultsScreen').style.display = 'block';
+
+            const total = duelData.questions.length;
+            const wrong = total - correctAnswers;
+            const accuracy = Math.round((correctAnswers / total) * 100);
+
+            document.getElementById('finalScore').textContent = correctAnswers;
+            document.getElementById('correctCount').textContent = correctAnswers;
+            document.getElementById('wrongCount').textContent = wrong;
+            document.getElementById('accuracyPercent').textContent = accuracy + '%';
+            document.getElementById('pointsEarned').textContent = '+' + score;
+
+            // Emoji ve mesaj
+            if (accuracy >= 80) {
+                document.getElementById('resultEmoji').textContent = '🏆';
+                document.getElementById('resultTitle').textContent = 'Mükemmel!';
+                document.getElementById('resultMessage').textContent = `Harika performans! ${correctAnswers}/${total} soruyu doğru bildin!`;
+            } else if (accuracy >= 60) {
+                document.getElementById('resultEmoji').textContent = '👏';
+                document.getElementById('resultTitle').textContent = 'İyi İş!';
+                document.getElementById('resultMessage').textContent = `İyi gidiyorsun! ${correctAnswers}/${total} doğru cevap.`;
+            } else {
+                document.getElementById('resultEmoji').textContent = '💪';
+                document.getElementById('resultTitle').textContent = 'Denemeye Devam!';
+                document.getElementById('resultMessage').textContent = `${correctAnswers}/${total} doğru. Pratikle gelişebilirsin!`;
+            }
+
+            // Save participation
+            try {
+                const duelId = linkSystem.extractDuelIdFromUrl();
+                linkSystem.recordParticipation(duelId, {
+                    score: score,
+                    correctAnswers: correctAnswers,
+                    accuracy: accuracy
+                });
+            } catch (error) {
+                console.error('Error recording:', error);
+            }
+        }
+
+        async function shareResults() {
+            const accuracy = Math.round((correctAnswers / duelData.questions.length) * 100);
+            const message = `Duello Time'da ${duelData.creatorName}'ın düellosunda ${correctAnswers}/${duelData.questions.length} doğru yaptım! (${accuracy}% doğruluk) 🎮`;
+
+            await linkSystem.share(
+                window.location.href,
+                'Duello Sonuçlarım',
+                message
+            );
+        }
+
+        function goToApp() {
+            window.location.href = 'index.html';
+        }
+
+        function showError(message) {
+            document.getElementById('loadingScreen').innerHTML = `
+                <div style="text-align: center; padding: 2rem;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">❌</div>
+                    <h3>${message}</h3>
+                    <button class="btn-mobile btn-primary" style="margin-top: 2rem;" onclick="goToApp()">
+                        Ana Sayfaya Dön
+                    </button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

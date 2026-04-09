@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Admin Panel - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+    <style>
+        .admin-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            margin: 0 0 0.5rem 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .stat-card .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-top: 0.5rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 2rem 0 1rem;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-tab {
+            padding: 0.5rem 1rem;
+            background: var(--dark);
+            border: 2px solid transparent;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .filter-tab.active {
+            border-color: var(--primary);
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        .game-table {
+            background: var(--card);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 80px 150px 1fr 150px 120px 100px 120px;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            background: var(--dark);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            color: var(--text-gray);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 80px 150px 1fr 150px 120px 100px 120px;
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .table-row:hover {
+            background: rgba(255,255,255,0.02);
+        }
+
+        .mode-badge {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .mode-ben-bilirim { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; }
+        .mode-duello-ringi { background: rgba(78, 205, 196, 0.2); color: #4ECDC4; }
+        .mode-zirve-yarisi { background: rgba(102, 126, 234, 0.2); color: #667eea; }
+        .mode-duello-date { background: rgba(240, 147, 251, 0.2); color: #F093FB; }
+        .mode-beni-bul { background: rgba(118, 75, 162, 0.2); color: #764ba2; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-active { background: rgba(46, 213, 115, 0.2); color: #2ecc71; }
+        .status-completed { background: rgba(52, 152, 219, 0.2); color: #3498db; }
+        .status-expired { background: rgba(149, 165, 166, 0.2); color: #95a5a6; }
+
+        .refresh-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-gray);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 1200px) {
+            .table-header, .table-row {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+
+            .table-header {
+                display: none;
+            }
+
+            .table-row {
+                padding: 1rem;
+            }
+
+            .table-row > div {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .table-row > div:before {
+                content: attr(data-label);
+                font-weight: 600;
+                color: var(--text-gray);
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <div style="margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 style="margin: 0 0 0.5rem 0;">🎮 Duello Time - Admin Panel</h1>
+                    <p style="color: var(--text-gray); margin: 0;">Tüm sistemİ buradan izle</p>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <div style="text-align: right;">
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">Son Güncelleme</div>
+                        <div style="font-weight: 600;" id="lastUpdate">-</div>
+                    </div>
+                    <button class="refresh-btn" onclick="loadData()">🔄 Yenile</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Toplam Düello</h3>
+                <div class="value" style="color: var(--primary);" id="totalGames">0</div>
+                <div class="subtitle">Tüm zamanlar</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Aktif Oyunlar</h3>
+                <div class="value" style="color: var(--secondary);" id="activeGames">0</div>
+                <div class="subtitle">Şu an oynanıyor</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Toplam Oyuncu</h3>
+                <div class="value" style="color: var(--accent);" id="totalPlayers">0</div>
+                <div class="subtitle">Benzersiz kullanıcı</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>En Popüler Mod</h3>
+                <div class="value" style="color: #667eea; font-size: 1.8rem;" id="popularMode">-</div>
+                <div class="subtitle">En çok oynanan</div>
+            </div>
+        </div>
+
+        <!-- Mode Statistics -->
+        <div class="section-header">
+            <h2>Mod İstatistikleri</h2>
+        </div>
+
+        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="stat-card">
+                <h3>🎯 Ben Bilirim</h3>
+                <div class="value" style="color: #FF6B6B; font-size: 2rem;" id="modeBenBilirim">0</div>
+                <div class="subtitle">oyun</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>⚔️ Düello Ringi</h3>
+                <div class="value" style="color: #4ECDC4; font-size: 2rem;" id="modeDuelloRingi">0</div>
+                <div class="subtitle">oyun</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>🏆 Zirve Yarışı</h3>
+                <div class="value" style="color: #667eea; font-size: 2rem;" id="modeZirveYarisi">0</div>
+                <div class="subtitle">oyun</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>💘 Duello Date</h3>
+                <div class="value" style="color: #F093FB; font-size: 2rem;" id="modeDuelloDate">0</div>
+                <div class="subtitle">oyun</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>🔍 Beni Bul</h3>
+                <div class="value" style="color: #764ba2; font-size: 2rem;" id="modeBeniBul">0</div>
+                <div class="subtitle">oyun</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="section-header">
+            <h2>Tüm Düellolar</h2>
+            <div class="filter-tabs">
+                <button class="filter-tab active" onclick="filterGames('all')">Tümü</button>
+                <button class="filter-tab" onclick="filterGames('active')">Aktif</button>
+                <button class="filter-tab" onclick="filterGames('completed')">Tamamlananlar</button>
+                <button class="filter-tab" onclick="filterGames('expired')">Süresi Dolanlar</button>
+            </div>
+        </div>
+
+        <!-- Games Table -->
+        <div class="game-table">
+            <div class="table-header">
+                <div>ID</div>
+                <div>Mod</div>
+                <div>Oyuncular</div>
+                <div>Oluşturan</div>
+                <div>Durum</div>
+                <div>Puan</div>
+                <div>Tarih</div>
+            </div>
+            <div id="gamesTableBody">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let allGames = [];
+        let currentFilter = 'all';
+
+        function loadData() {
+            // Load from localStorage
+            const duelsData = localStorage.getItem('duels');
+            const duels = duelsData ? JSON.parse(duelsData) : {};
+
+            allGames = Object.entries(duels).map(([id, data]) => ({
+                id: id.replace('duel_', ''),
+                fullId: id,
+                ...data
+            }));
+
+            calculateStats();
+            renderGames();
+            updateLastUpdate();
+        }
+
+        function calculateStats() {
+            // Total games
+            document.getElementById('totalGames').textContent = allGames.length;
+
+            // Active games
+            const now = new Date();
+            const activeGames = allGames.filter(g => new Date(g.expiresAt) > now);
+            document.getElementById('activeGames').textContent = activeGames.length;
+
+            // Total players
+            const players = new Set();
+            allGames.forEach(game => {
+                if (game.creator) players.add(game.creator);
+                if (game.players) {
+                    game.players.forEach(p => players.add(p.name));
+                }
+                if (game.opponent) players.add(game.opponent);
+                if (game.recipient) players.add(game.recipient);
+            });
+            document.getElementById('totalPlayers').textContent = players.size;
+
+            // Mode counts
+            const modeCounts = {
+                'ben-bilirim': 0,
+                'duello-ringi': 0,
+                'zirve-yarisi': 0,
+                'duello-date': 0,
+                'beni-bul': 0
+            };
+
+            allGames.forEach(game => {
+                if (modeCounts.hasOwnProperty(game.mode)) {
+                    modeCounts[game.mode]++;
+                }
+            });
+
+            document.getElementById('modeBenBilirim').textContent = modeCounts['ben-bilirim'];
+            document.getElementById('modeDuelloRingi').textContent = modeCounts['duello-ringi'];
+            document.getElementById('modeZirveYarisi').textContent = modeCounts['zirve-yarisi'];
+            document.getElementById('modeDuelloDate').textContent = modeCounts['duello-date'];
+            document.getElementById('modeBeniBul').textContent = modeCounts['beni-bul'];
+
+            // Most popular mode
+            const maxMode = Object.entries(modeCounts).reduce((a, b) => a[1] > b[1] ? a : b);
+            const modeNames = {
+                'ben-bilirim': 'Ben Bilirim',
+                'duello-ringi': 'Düello Ringi',
+                'zirve-yarisi': 'Zirve Yarışı',
+                'duello-date': 'Duello Date',
+                'beni-bul': 'Beni Bul'
+            };
+            document.getElementById('popularMode').textContent = modeNames[maxMode[0]] || '-';
+        }
+
+        function filterGames(filter) {
+            currentFilter = filter;
+
+            // Update active tab
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            renderGames();
+        }
+
+        function renderGames() {
+            const container = document.getElementById('gamesTableBody');
+            container.innerHTML = '';
+
+            let filteredGames = allGames;
+            const now = new Date();
+
+            if (currentFilter === 'active') {
+                filteredGames = allGames.filter(g => new Date(g.expiresAt) > now);
+            } else if (currentFilter === 'completed') {
+                filteredGames = allGames.filter(g => g.found === true || g.completed === true);
+            } else if (currentFilter === 'expired') {
+                filteredGames = allGames.filter(g => new Date(g.expiresAt) <= now);
+            }
+
+            // Sort by creation date (newest first)
+            filteredGames.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            if (filteredGames.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎮</div>
+                        <h3>Henüz oyun yok</h3>
+                        <p>Bu filtrede görüntülenecek oyun bulunamadı</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredGames.forEach(game => {
+                const row = document.createElement('div');
+                row.className = 'table-row';
+
+                // Game ID
+                const shortId = game.id.substring(0, 8);
+
+                // Mode
+                const modeClass = `mode-${game.mode}`;
+                const modeNames = {
+                    'ben-bilirim': '🎯 Ben Bilirim',
+                    'duello-ringi': '⚔️ Düello Ringi',
+                    'zirve-yarisi': '🏆 Zirve Yarışı',
+                    'duello-date': '💘 Duello Date',
+                    'beni-bul': '🔍 Beni Bul'
+                };
+                const modeName = modeNames[game.mode] || game.mode;
+
+                // Players
+                let players = '-';
+                if (game.players && game.players.length > 0) {
+                    players = game.players.map(p => p.name).join(' vs ');
+                } else if (game.creator && game.opponent) {
+                    players = `${game.creator} vs ${game.opponent}`;
+                } else if (game.creator && game.recipient) {
+                    players = `${game.creator} → ${game.recipient}`;
+                }
+
+                // Status
+                let status = 'active';
+                let statusText = 'Aktif';
+                if (new Date(game.expiresAt) <= now) {
+                    status = 'expired';
+                    statusText = 'Süresi Doldu';
+                } else if (game.found === true || game.completed === true) {
+                    status = 'completed';
+                    statusText = 'Tamamlandı';
+                }
+
+                // Score
+                let score = '-';
+                if (game.players && game.players.length > 0) {
+                    const scores = game.players.map(p => p.score || 0);
+                    score = scores.join(' - ');
+                } else if (game.score !== undefined) {
+                    score = game.score;
+                }
+
+                // Date
+                const date = new Date(game.createdAt);
+                const dateStr = date.toLocaleDateString('tr-TR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                row.innerHTML = `
+                    <div data-label="ID">${shortId}</div>
+                    <div data-label="Mod"><span class="mode-badge ${modeClass}">${modeName}</span></div>
+                    <div data-label="Oyuncular">${players}</div>
+                    <div data-label="Oluşturan">${game.creator || '-'}</div>
+                    <div data-label="Durum"><span class="status-badge status-${status}">${statusText}</span></div>
+                    <div data-label="Puan">${score}</div>
+                    <div data-label="Tarih">${dateStr}</div>
+                `;
+
+                container.appendChild(row);
+            });
+        }
+
+        function updateLastUpdate() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('tr-TR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('lastUpdate').textContent = timeStr;
+        }
+
+        // Auto refresh every 10 seconds
+        setInterval(() => {
+            loadData();
+        }, 10000);
+
+        // Initial load
+        loadData();
+    </script>
+</body>
+</html>

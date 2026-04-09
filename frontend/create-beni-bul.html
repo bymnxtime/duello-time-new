@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Beni Bul - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>🔍 Beni Bul</h1>
+        <button class="icon-btn" onclick="showHelp()">?</button>
+    </div>
+
+    <div class="mobile-container">
+        <!-- Step 1: Recipient Info -->
+        <div id="step1" class="mobile-card" style="background: linear-gradient(135deg, #667eea, #764ba2); margin-top: 1rem; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🔍</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Beni Bul</h2>
+            <p style="opacity: 0.9; margin: 0;">10 ipucuyla seni bulabilecek mi?</p>
+        </div>
+
+        <div id="recipientInfo" class="mobile-card">
+            <h3>Kime Gönderiyorsun?</h3>
+
+            <div class="form-group">
+                <label class="form-label">Ona nasıl hitap ediyorsun?</label>
+                <input type="text" class="input-mobile" id="recipientName" placeholder="Örn: Ayşe, Mehmet abi, Kanka...">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Telefon Numarası</label>
+                <input type="tel" class="input-mobile" id="recipientPhone" placeholder="5XX XXX XX XX">
+                <p style="font-size: 0.85rem; color: var(--text-gray); margin-top: 0.5rem;">
+                    SMS ile oyun davetiyesi gönderilecek
+                </p>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="nextStep()">Devam Et →</button>
+        </div>
+
+        <!-- Step 2: Clue Creation -->
+        <div id="clueCreation" style="display: none;">
+            <div class="mobile-card">
+                <h3>İpuçları Oluştur</h3>
+                <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                    AI 10 ipucu oluşturacak. Sen kategorileri seç veya özel ipuçlarını yaz.
+                </p>
+
+                <!-- Category Selection -->
+                <h4 style="margin-bottom: 1rem;">📋 Kategori Seç</h4>
+                <div style="display: grid; gap: 0.5rem; margin-bottom: 2rem;">
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="ilgi_alanlari" onchange="updateSelectedCategories()">
+                        <span>İlgi alanlarımız</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="aktiviteler" onchange="updateSelectedCategories()">
+                        <span>Beraber yaptığımız aktiviteler</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="okul" onchange="updateSelectedCategories()">
+                        <span>Aynı okul / sınıf</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="isyeri" onchange="updateSelectedCategories()">
+                        <span>Aynı işyeri / ofis</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="takim" onchange="updateSelectedCategories()">
+                        <span>Aynı takımı tutuyoruz</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="hitap" onchange="updateSelectedCategories()">
+                        <span>Birbirimize hitap şeklimiz</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="hatiralar" onchange="updateSelectedCategories()">
+                        <span>Ortak hatıralarımız</span>
+                    </label>
+                    <label class="checkbox-card">
+                        <input type="checkbox" value="sosyal" onchange="updateSelectedCategories()">
+                        <span>Sosyal ortamlar</span>
+                    </label>
+                </div>
+
+                <!-- Custom Clues -->
+                <h4 style="margin-bottom: 1rem;">✍️ Özel İpuçları (Opsiyonel)</h4>
+                <p style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 1rem;">
+                    Sadece ikinizin bildiği özel ipuçları ekle. Daha güçlü ipuçları oluşturur!
+                </p>
+
+                <div style="display: grid; gap: 1rem; margin-bottom: 2rem;">
+                    <div>
+                        <label class="form-label" style="font-size: 0.9rem;">Özel İpucu 1</label>
+                        <textarea class="input-mobile" id="customClue1" rows="2" placeholder="Örn: Sen bana böyle hitap ederdin..."></textarea>
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.9rem;">Özel İpucu 2</label>
+                        <textarea class="input-mobile" id="customClue2" rows="2" placeholder="Örn: Sadece bizim bildiğimiz..."></textarea>
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.9rem;">Özel İpucu 3</label>
+                        <textarea class="input-mobile" id="customClue3" rows="2" placeholder="Örn: Beraber en çok..."></textarea>
+                    </div>
+                </div>
+
+                <button class="btn-mobile btn-primary" onclick="generateClues()" id="generateBtn">
+                    🤖 AI ile İpuçları Oluştur (10 İpucu)
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 3: Preview & Send -->
+        <div id="previewSection" style="display: none;">
+            <div class="mobile-card">
+                <h3>İpuçları Hazır! ✨</h3>
+                <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                    AI 10 ipucu oluşturdu. Genelden özele sıralandı.
+                </p>
+
+                <div id="cluesList" style="background: var(--dark); padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; max-height: 300px; overflow-y: auto;">
+                    <!-- Dynamically populated -->
+                </div>
+
+                <div class="mobile-card" style="background: rgba(102, 126, 234, 0.1); margin-bottom: 1rem;">
+                    <h4 style="margin: 0 0 0.5rem 0;">📱 SMS Önizlemesi</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-gray); margin: 0;" id="smsPreview">
+                        <strong id="smsRecipient">Ayşe</strong>, sana bir Beni Bul daveti gönderdi. Hadi bakalım beni bulabiliyor musun? 🔍
+                    </p>
+                </div>
+
+                <button class="btn-mobile btn-primary" onclick="sendInvite()">
+                    📤 SMS Gönder ve Oyunu Başlat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
+                <h2>Davet Gönderildi!</h2>
+                <p style="color: var(--text-gray);">
+                    <strong id="finalRecipient">Ayşe</strong>'ye SMS gönderildi. Seni bulabilecek mi?
+                </p>
+            </div>
+
+            <div class="link-share-card">
+                <h3>🔗 Oyun Linki</h3>
+                <p style="font-size: 0.9rem; opacity: 0.9; margin-bottom: 1rem;">
+                    SMS ile gönderildi, isterseniz başka yollarla da paylaşabilirsiniz
+                </p>
+
+                <div class="link-input-container">
+                    <input type="text" class="link-input" id="gameLink" readonly>
+                    <button class="copy-btn" onclick="copyLink()">Kopyala</button>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()">Ana Sayfaya Dön</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let recipientName = '';
+        let recipientPhone = '';
+        let selectedCategories = [];
+        let customClues = [];
+        let generatedClues = [];
+        let gameLink = '';
+
+        const categoryClues = {
+            'ilgi_alanlari': [
+                'Aynı şeyleri severiz',
+                'Ortak hobilerimiz var',
+                'İlgi alanlarımız benzer'
+            ],
+            'aktiviteler': [
+                'Beraber bir şeyler yapardık',
+                'Sık sık bir aktivite yapardık',
+                'Birlikte vakit geçirirdik'
+            ],
+            'okul': [
+                'Aynı okula gittik',
+                'Aynı sınıftaydık',
+                'Okul arkadaşıyız'
+            ],
+            'isyeri': [
+                'Aynı yerde çalıştık',
+                'İş arkadaşıyız',
+                'Aynı ofisteyiz'
+            ],
+            'takim': [
+                'Aynı takımı tutuyoruz',
+                'Maç izlemeyi severiz',
+                'Takım sevgimiz ortak'
+            ],
+            'hitap': [
+                'Birbirimize özel hitap ederiz',
+                'Sana özel bir lakabım var',
+                'Ben sana farklı hitap ederim'
+            ],
+            'hatiralar': [
+                'Unutulmaz anılarımız var',
+                'Beraber özel anlar yaşadık',
+                'Sadece bizim bildiğimiz anılar'
+            ],
+            'sosyal': [
+                'Sosyal ortamlarda görüşürüz',
+                'Aynı çevredeyiz',
+                'Ortak arkadaşlarımız var'
+            ]
+        };
+
+        function nextStep() {
+            recipientName = document.getElementById('recipientName').value.trim();
+            recipientPhone = document.getElementById('recipientPhone').value.trim();
+
+            if (!recipientName || !recipientPhone) {
+                linkSystem.showToast('Lütfen tüm alanları doldurun!');
+                return;
+            }
+
+            document.getElementById('recipientInfo').style.display = 'none';
+            document.getElementById('clueCreation').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateSelectedCategories() {
+            selectedCategories = Array.from(document.querySelectorAll('.checkbox-card input:checked'))
+                .map(cb => cb.value);
+        }
+
+        function generateClues() {
+            customClues = [
+                document.getElementById('customClue1').value.trim(),
+                document.getElementById('customClue2').value.trim(),
+                document.getElementById('customClue3').value.trim()
+            ].filter(c => c);
+
+            if (selectedCategories.length === 0 && customClues.length === 0) {
+                linkSystem.showToast('En az bir kategori seç veya özel ipucu yaz!');
+                return;
+            }
+
+            showLoading('AI ipuçları oluşturuyor...');
+
+            setTimeout(() => {
+                // AI generates 10 clues from general to specific
+                generatedClues = [];
+
+                // Add clues from selected categories
+                selectedCategories.forEach(cat => {
+                    const catClues = categoryClues[cat] || [];
+                    generatedClues.push(...catClues);
+                });
+
+                // Add custom clues (these are more specific)
+                customClues.forEach(clue => {
+                    generatedClues.push(clue);
+                });
+
+                // Shuffle and take 10, or pad if less
+                while (generatedClues.length < 10) {
+                    generatedClues.push('Beni iyi tanıyorsun');
+                }
+
+                generatedClues = generatedClues.slice(0, 10);
+
+                displayCluesPreview();
+                hideLoading();
+
+                document.getElementById('clueCreation').style.display = 'none';
+                document.getElementById('previewSection').style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 2000);
+        }
+
+        function displayCluesPreview() {
+            const container = document.getElementById('cluesList');
+            container.innerHTML = '';
+
+            generatedClues.forEach((clue, index) => {
+                const clueDiv = document.createElement('div');
+                clueDiv.style.cssText = 'padding: 0.75rem; margin-bottom: 0.5rem; background: rgba(255,255,255,0.05); border-radius: 8px;';
+                clueDiv.innerHTML = `
+                    <div style="display: flex; gap: 0.75rem; align-items: start;">
+                        <div style="background: var(--primary); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 600; flex-shrink: 0;">
+                            ${index + 1}
+                        </div>
+                        <div style="flex: 1; padding-top: 0.25rem;">
+                            ${clue}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(clueDiv);
+            });
+
+            document.getElementById('smsRecipient').textContent = recipientName;
+        }
+
+        async function sendInvite() {
+            showLoading('SMS gönderiliyor...');
+
+            try {
+                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser"}');
+                const backend = new DuelloBackend();
+
+                // Create game in database
+                const gameId = await backend.createGame('beni-bul', userData.username, {
+                    creator: userData.username,
+                    recipient: recipientName,
+                    recipientPhone: recipientPhone,
+                    clues: generatedClues,
+                    currentClueIndex: 0,
+                    attempts: [],
+                    found: false,
+                    score: 0
+                });
+
+                // Create link
+                const baseUrl = window.location.origin + window.location.pathname.replace('create-beni-bul.html', '');
+                gameLink = `${baseUrl}play-beni-bul.html?duel=${gameId}`;
+
+                hideLoading();
+                document.getElementById('gameLink').value = gameLink;
+                document.getElementById('finalRecipient').textContent = recipientName;
+                document.getElementById('successModal').classList.add('active');
+
+                // In real app, send actual SMS here
+                console.log(`SMS to ${recipientPhone}: ${recipientName}, sana bir Beni Bul daveti gönderdi! ${gameLink}`);
+            } catch (error) {
+                console.error('Error creating game:', error);
+                hideLoading();
+                alert('Oyun oluştururken hata oluştu!');
+            }
+        }
+
+        function copyLink() {
+            const linkInput = document.getElementById('gameLink');
+            linkInput.select();
+            document.execCommand('copy');
+            linkSystem.showToast('Link kopyalandı!');
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function showHelp() {
+            alert('Beni Bul:\n\n1. Kime gönderiyorsun? (ad + telefon)\n2. Kategorileri seç veya özel ipucu yaz\n3. AI 10 ipucu oluşturur (genelden özele)\n4. SMS gönderilir\n5. Karşı taraf ipuçlardan seni bulmaya çalışır\n6. Her ipucundan sonra 1 dakika süre\n7. 10 ipucu var, bulmaya çalışsın!');
+        }
+
+        function showLoading(message) {
+            const loading = document.createElement('div');
+            loading.id = 'loadingOverlay';
+            loading.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            loading.innerHTML = `
+                <div style="text-align: center;">
+                    <div class="spinner" style="width: 60px; height: 60px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #667eea; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                    <p style="margin-top: 1.5rem; color: white; font-size: 1.1rem;">${message}</p>
+                </div>
+            `;
+            document.body.appendChild(loading);
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loadingOverlay');
+            if (loading) loading.remove();
+        }
+    </script>
+    <style>
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .checkbox-card {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: var(--dark);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .checkbox-card:has(input:checked) {
+            border-color: var(--primary);
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .checkbox-card input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-card span {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+    </style>
+</body>
+</html>

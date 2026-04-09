@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profilim - Duello Time</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container navbar-container">
+            <div class="navbar-brand">🎮 DUELLO TIME</div>
+            <ul class="navbar-menu">
+                <li><a href="dashboard.html" class="navbar-link">Ana Sayfa</a></li>
+                <li><a href="leaderboard.html" class="navbar-link">Liderlik</a></li>
+                <li><a href="profile.html" class="navbar-link" style="color: var(--primary-color);">Profil</a></li>
+                <li><button class="btn btn-primary" style="padding: 8px 20px;" onclick="logout()">Çıkış</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container" style="padding: 2rem 20px;">
+        <!-- Profile Header -->
+        <div class="card" style="background: var(--gradient-2); margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;">
+                <img id="profileAvatar" src="https://ui-avatars.com/api/?name=Demo+User&size=120&background=1A1A2E&color=fff" alt="Avatar" class="avatar" style="width: 120px; height: 120px; border: 4px solid white;">
+                <div style="flex: 1;">
+                    <h1 style="margin-bottom: 0.5rem;" id="profileName">DemoUser</h1>
+                    <p style="opacity: 0.9; margin-bottom: 1rem;" id="profileBio">Duello Time oyuncusu</p>
+                    <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                        <div>
+                            <span class="badge" style="background: rgba(255,255,255,0.3); font-size: 1rem;">Level 12</span>
+                        </div>
+                        <div>
+                            <strong>🏆 845 Puan</strong>
+                        </div>
+                        <div>
+                            <strong>⚔️ 33 Düello</strong>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-outline" style="border-color: white; color: white;" onclick="editProfile()">Profili Düzenle</button>
+            </div>
+        </div>
+
+        <div class="grid grid-2">
+            <!-- Stats Card -->
+            <div class="card">
+                <h3 class="card-title">İstatistikler</h3>
+                <div style="display: grid; gap: 1rem;">
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <span>Toplam Galibiyet</span>
+                        <strong style="color: var(--success);">25</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <span>Toplam Mağlubiyet</span>
+                        <strong style="color: var(--danger);">8</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <span>Kazanma Oranı</span>
+                        <strong style="color: var(--accent-color);">75.8%</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <span>En Uzun Seri</span>
+                        <strong style="color: var(--secondary-color);">8 🔥</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <span>Toplam XP</span>
+                        <strong>14,400 XP</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements Card -->
+            <div class="card">
+                <h3 class="card-title">Rozetler (12/50)</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🏆</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">İlk Zafer</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔥</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">5 Seri</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">⚡</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">Hızlı Yanıt</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎯</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">%100 Doğruluk</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">👑</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">Lider</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">💪</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">10 Galibiyet</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎓</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">Bilge</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌟</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">Yıldız</p>
+                    </div>
+                    <div class="text-center" style="padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎊</div>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin: 0;">Parti Kralı</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interests -->
+        <div class="card" style="margin-top: 2rem;">
+            <h3 class="card-title">İlgi Alanları</h3>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;" id="interestsList">
+                <span class="badge badge-secondary" style="font-size: 1rem; padding: 8px 16px;">🎵 Müzik</span>
+                <span class="badge badge-secondary" style="font-size: 1rem; padding: 8px 16px;">⚽ Spor</span>
+                <span class="badge badge-secondary" style="font-size: 1rem; padding: 8px 16px;">🎬 Sinema</span>
+                <span class="badge badge-secondary" style="font-size: 1rem; padding: 8px 16px;">📚 Kitap</span>
+                <span class="badge badge-secondary" style="font-size: 1rem; padding: 8px 16px;">✈️ Seyahat</span>
+            </div>
+        </div>
+
+        <!-- Favorite Things -->
+        <div class="card" style="margin-top: 2rem;">
+            <h3 class="card-title">Favorilerim</h3>
+            <div style="display: grid; gap: 1rem;">
+                <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <span style="color: var(--text-gray);">🎨 En Sevdiğim Renk</span>
+                    <strong>Mavi</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <span style="color: var(--text-gray);">🍕 En Sevdiğim Yemek</span>
+                    <strong>Pizza</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <span style="color: var(--text-gray);">🎬 En Sevdiğim Film/Dizi</span>
+                    <strong>Breaking Bad</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card" style="margin-top: 2rem;">
+            <h3 class="card-title">Son Aktiviteler</h3>
+            <div style="display: grid; gap: 1rem;">
+                <div style="display: flex; gap: 1rem; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <div style="font-size: 2rem;">🏆</div>
+                    <div style="flex: 1;">
+                        <strong>Ayşe Yılmaz'ı yendin</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Duello Ring • 8-5</p>
+                    </div>
+                    <span style="color: var(--text-gray); font-size: 0.9rem;">2 saat önce</span>
+                </div>
+                <div style="display: flex; gap: 1rem; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <div style="font-size: 2rem;">🎖️</div>
+                    <div style="flex: 1;">
+                        <strong>Yeni rozet kazandın!</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">"Parti Kralı" rozeti</p>
+                    </div>
+                    <span style="color: var(--text-gray); font-size: 0.9rem;">5 saat önce</span>
+                </div>
+                <div style="display: flex; gap: 1rem; padding: 1rem; background: var(--dark-bg); border-radius: 10px;">
+                    <div style="font-size: 2rem;">⬆️</div>
+                    <div style="flex: 1;">
+                        <strong>Seviye atladın!</strong>
+                        <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">Level 12'ye yükseldin</p>
+                    </div>
+                    <span style="color: var(--text-gray); font-size: 0.9rem;">1 gün önce</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Check if user is logged in
+        if (!localStorage.getItem('isLoggedIn')) {
+            window.location.href = '../index.html';
+        }
+
+        function editProfile() {
+            window.location.href = 'profile-setup.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('username');
+            window.location.href = '../index.html';
+        }
+
+        // Load profile data
+        const profile = JSON.parse(localStorage.getItem('profile') || '{}');
+        if (profile.bio) {
+            document.getElementById('profileBio').textContent = profile.bio;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Zirve Yarışı - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>🏆 Zirve Yarışı</h1>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="showLeaderboard()">📊</button>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="mobile-container">
+        <!-- Hero Card -->
+        <div class="mobile-card" style="background: var(--gradient-3); margin-top: 1rem; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🏆</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Zirve Yarışı</h2>
+            <p style="opacity: 0.9; margin: 0;">Liderlik tablosunda yüksel!</p>
+        </div>
+
+        <!-- User Stats -->
+        <div class="mobile-card">
+            <h3>Senin İstatistiğin</h3>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--accent);" id="userRank">12</div>
+                    <div class="stat-label">Sıralama</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--primary);" id="userPoints">845</div>
+                    <div class="stat-label">Toplam Puan</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--secondary);" id="userLevel">12</div>
+                    <div class="stat-label">Level</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--success);" id="userStreak">5</div>
+                    <div class="stat-label">Seri</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Adaptive -->
+        <div class="mobile-card" style="background: rgba(102, 126, 234, 0.1); border: 2px solid #667eea;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2.5rem;">🤖</div>
+                <div>
+                    <h4 style="margin: 0 0 0.25rem 0;">Adaptif Zorluk</h4>
+                    <p style="color: var(--text-gray); margin: 0; font-size: 0.9rem;">
+                        AI senin seviyene göre sorular üretir
+                    </p>
+                </div>
+            </div>
+            <div style="background: var(--dark); padding: 1rem; border-radius: 10px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span>Mevcut Zorluk:</span>
+                    <strong id="currentDifficulty">Orta</strong>
+                </div>
+                <div style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 10px; overflow: hidden;">
+                    <div id="difficultyBar" style="background: var(--accent); height: 100%; width: 50%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Button -->
+        <button class="btn-mobile btn-primary" style="font-size: 1.2rem; padding: 1.25rem;" onclick="startZirve()">
+            🏆 Zirve Yarışına Başla
+        </button>
+
+        <!-- Top 3 Preview -->
+        <div class="mobile-card">
+            <h3>Liderlik Tablosu (Top 3)</h3>
+            <div style="display: grid; gap: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: linear-gradient(135deg, #FFD700, #FFA500); border-radius: 10px;">
+                    <div style="font-size: 2rem;">🥇</div>
+                    <div style="flex: 1;">
+                        <strong>Ayşe Yılmaz</strong>
+                        <p style="margin: 0; font-size: 0.9rem; opacity: 0.9;">3,125 puan</p>
+                    </div>
+                    <div>Level 20</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: linear-gradient(135deg, #C0C0C0, #808080); border-radius: 10px;">
+                    <div style="font-size: 2rem;">🥈</div>
+                    <div style="flex: 1;">
+                        <strong>Mehmet Kaya</strong>
+                        <p style="margin: 0; font-size: 0.9rem; opacity: 0.9;">2,450 puan</p>
+                    </div>
+                    <div>Level 18</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: linear-gradient(135deg, #CD7F32, #8B4513); border-radius: 10px;">
+                    <div style="font-size: 2rem;">🥉</div>
+                    <div style="flex: 1;">
+                        <strong>Zeynep Demir</strong>
+                        <p style="margin: 0; font-size: 0.9rem; opacity: 0.9;">2,180 puan</p>
+                    </div>
+                    <div>Level 17</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="mobile-container" style="display: none;">
+        <!-- Progress -->
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 10%;"></div>
+            </div>
+            <div class="progress-text">
+                <span>Soru <span id="currentQ">1</span>/<span id="totalQ">10</span></span>
+                <span>Puan: <strong id="score">0</strong></span>
+            </div>
+        </div>
+
+        <!-- Difficulty Indicator -->
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1rem;">
+            <span class="badge" id="difficultyBadge" style="background: var(--accent); color: var(--dark);">Orta Zorluk</span>
+            <span class="ai-badge">🤖 AI</span>
+        </div>
+
+        <!-- Question Card -->
+        <div class="question-card">
+            <div class="question-number">Soru <span id="qNum">1</span></div>
+            <div style="font-size: 0.85rem; opacity: 0.8; margin-bottom: 0.5rem;" id="categoryText">Genel Kültür</div>
+            <div class="question-text" id="questionText">Soru yükleniyor...</div>
+
+            <!-- Timer Circle -->
+            <div class="timer-circle">
+                <svg width="120" height="120">
+                    <circle class="timer-circle-bg" cx="60" cy="60" r="54"></circle>
+                    <circle class="timer-circle-progress" id="timerCircle" cx="60" cy="60" r="54"
+                            stroke-dasharray="339.292" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="timer-text" id="timerText">10</div>
+            </div>
+        </div>
+
+        <!-- Answer Options -->
+        <div class="answer-options" id="answerOptions"></div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="resultsScreen" class="mobile-container" style="display: none; padding-top: 2rem;">
+        <div class="mobile-card" style="text-align: center;">
+            <div style="font-size: 5rem; margin-bottom: 1rem;" id="resultEmoji">🏆</div>
+            <h1 id="resultTitle">Harika!</h1>
+            <p style="color: var(--text-gray); margin-bottom: 2rem;" id="resultMessage">
+                Toplam <span id="finalScore">850</span> puan kazandın!
+            </p>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--success);" id="correctCount">8</div>
+                    <div class="stat-label">Doğru</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--accent);" id="pointsEarned">+150</div>
+                    <div class="stat-label">Kazanılan</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--secondary);" id="newRank">10</div>
+                    <div class="stat-label">Yeni Sıra</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--primary);" id="streakCount">6</div>
+                    <div class="stat-label">Seri</div>
+                </div>
+            </div>
+
+            <!-- AI Feedback -->
+            <div class="mobile-card" style="background: rgba(102, 126, 234, 0.1); margin: 2rem 0; text-align: left;">
+                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 2rem;">🤖</div>
+                    <h4 style="margin: 0;">AI Geri Bildirimi</h4>
+                </div>
+                <p id="aiFeedback" style="color: var(--text-gray); margin: 0;">
+                    Harika performans! Bir sonraki yarışta zorluk seviyesi artırıldı.
+                    Özellikle spor sorularında çok başarılısın!
+                </p>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn-mobile btn-primary" style="flex: 1;" onclick="playAgain()">
+                    Tekrar Oyna
+                </button>
+                <button class="btn-mobile btn-secondary" style="flex: 1;" onclick="viewLeaderboard()">
+                    Liderlik Tablosu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let currentQuestion = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let timer = null;
+        let userLevel = 12;
+        let userPoints = 845;
+        let difficulty = 'medium';
+        let questions = [];
+
+        // Difficulty-based questions
+        const questionsByDifficulty = {
+            easy: [
+                { text: 'Türkiye\'nin başkenti neresidir?', options: ['İstanbul', 'Ankara', 'İzmir', 'Bursa'], correct: 1, category: 'Genel Kültür' },
+                { text: 'Bir futbol takımında kaç oyuncu vardır?', options: ['9', '10', '11', '12'], correct: 2, category: 'Spor' }
+            ],
+            medium: [
+                { text: 'Osmanlı İmparatorluğu hangi yılda kuruldu?', options: ['1299', '1453', '1071', '1326'], correct: 0, category: 'Tarih' },
+                { text: 'Hangi gezegen Güneş\'e en yakındır?', options: ['Venüs', 'Mars', 'Merkür', 'Dünya'], correct: 2, category: 'Bilim' }
+            ],
+            hard: [
+                { text: 'Rönesans hangi ülkede başlamıştır?', options: ['Fransa', 'İspanya', 'İtalya', 'İngiltere'], correct: 2, category: 'Tarih' },
+                { text: 'Hangi element sembolü "Au"dur?', options: ['Gümüş', 'Altın', 'Bakır', 'Demir'], correct: 1, category: 'Bilim' }
+            ]
+        };
+
+        function startZirve() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+
+            currentQuestion = 0;
+            score = 0;
+            correctAnswers = 0;
+
+            // Adaptif zorluk belirleme
+            difficulty = determineDifficulty();
+            generateQuestions();
+            loadQuestion();
+        }
+
+        function determineDifficulty() {
+            const accuracy = localStorage.getItem('lastAccuracy') || 50;
+            if (accuracy > 80) return 'hard';
+            if (accuracy > 60) return 'medium';
+            return 'easy';
+        }
+
+        function generateQuestions() {
+            // Mix questions from different difficulties
+            const easy = questionsByDifficulty.easy;
+            const medium = questionsByDifficulty.medium;
+            const hard = questionsByDifficulty.hard;
+
+            if (difficulty === 'easy') {
+                questions = [...easy, ...easy, ...medium].slice(0, 10);
+            } else if (difficulty === 'medium') {
+                questions = [...easy, ...medium, ...medium, ...hard].slice(0, 10);
+            } else {
+                questions = [...medium, ...hard, ...hard, ...hard].slice(0, 10);
+            }
+
+            // Shuffle
+            questions.sort(() => Math.random() - 0.5);
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const question = questions[currentQuestion];
+
+            document.getElementById('currentQ').textContent = currentQuestion + 1;
+            document.getElementById('totalQ').textContent = questions.length;
+            document.getElementById('qNum').textContent = currentQuestion + 1;
+            document.getElementById('questionText').textContent = question.text;
+            document.getElementById('categoryText').textContent = question.category;
+            document.getElementById('score').textContent = score;
+
+            // Difficulty badge
+            const diffNames = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };
+            document.getElementById('difficultyBadge').textContent = diffNames[difficulty] + ' Zorluk';
+
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            renderOptions(question.options);
+            startTimer();
+        }
+
+        function renderOptions(options) {
+            const container = document.getElementById('answerOptions');
+            container.innerHTML = '';
+
+            options.forEach((option, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'answer-option';
+                btn.textContent = option;
+                btn.onclick = () => selectAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function startTimer() {
+            let timeLeft = 10;
+            document.getElementById('timerText').textContent = timeLeft;
+
+            const circle = document.getElementById('timerCircle');
+            const circumference = 339.292;
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerText').textContent = timeLeft;
+
+                const offset = circumference - (timeLeft / 10) * circumference;
+                circle.style.strokeDashoffset = offset;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    selectAnswer(-1);
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selectedIndex) {
+            clearInterval(timer);
+
+            const question = questions[currentQuestion];
+            const isCorrect = selectedIndex === question.correct;
+
+            const options = document.querySelectorAll('.answer-option');
+            options.forEach((opt, idx) => {
+                if (idx === question.correct) {
+                    opt.classList.add('correct');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    opt.classList.add('wrong');
+                }
+            });
+
+            if (isCorrect) {
+                const points = difficulty === 'hard' ? 15 : difficulty === 'medium' ? 10 : 5;
+                score += points;
+                correctAnswers++;
+                document.getElementById('score').textContent = score;
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 1500);
+        }
+
+        function showResults() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('resultsScreen').style.display = 'block';
+
+            const accuracy = Math.round((correctAnswers / questions.length) * 100);
+            localStorage.setItem('lastAccuracy', accuracy);
+
+            document.getElementById('correctCount').textContent = correctAnswers;
+            document.getElementById('pointsEarned').textContent = '+' + score;
+            document.getElementById('finalScore').textContent = (userPoints + score);
+
+            // Update rank (simulation)
+            const oldRank = 12;
+            const newRank = Math.max(1, oldRank - Math.floor(score / 50));
+            document.getElementById('newRank').textContent = newRank;
+
+            // AI Feedback
+            let feedback = '';
+            if (accuracy >= 80) {
+                feedback = 'Mükemmel performans! Zorluk seviyesi artırıldı. ';
+            } else if (accuracy >= 60) {
+                feedback = 'İyi gidiyorsun! Biraz daha pratikle zirveye çıkabilirsin. ';
+            } else {
+                feedback = 'Pratik yapman gerekiyor. Zorluk seviyesi azaltıldı. ';
+            }
+            feedback += 'Özellikle ' + questions[0].category + ' konusunda başarılısın!';
+            document.getElementById('aiFeedback').textContent = feedback;
+
+            if (accuracy >= 80) {
+                document.getElementById('resultEmoji').textContent = '🏆';
+                document.getElementById('resultTitle').textContent = 'Muhteşem!';
+            } else if (accuracy >= 60) {
+                document.getElementById('resultEmoji').textContent = '🎯';
+                document.getElementById('resultTitle').textContent = 'İyi İş!';
+            } else {
+                document.getElementById('resultEmoji').textContent = '💪';
+                document.getElementById('resultTitle').textContent = 'Devam Et!';
+            }
+        }
+
+        function playAgain() {
+            document.getElementById('resultsScreen').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'block';
+        }
+
+        function viewLeaderboard() {
+            window.location.href = 'leaderboard-mobile.html';
+        }
+
+        function showLeaderboard() {
+            window.location.href = 'leaderboard-mobile.html';
+        }
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+    </script>
+</body>
+</html>

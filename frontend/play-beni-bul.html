@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Beni Bul - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Game Screen -->
+    <div id="gameScreen">
+        <div class="mobile-container" style="padding-top: 1rem;">
+            <!-- Header -->
+            <div class="mobile-card" style="background: linear-gradient(135deg, #667eea, #764ba2); text-align: center; margin-bottom: 1rem;">
+                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔍</div>
+                <h2 style="margin: 0 0 0.25rem 0;">Beni Bul</h2>
+                <p style="opacity: 0.9; margin: 0; font-size: 0.9rem;">Kim olduğumu bulabilir misin?</p>
+            </div>
+
+            <!-- Progress -->
+            <div class="mobile-card" style="background: var(--dark); padding: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">İpucu</div>
+                        <div style="font-size: 1.5rem; font-weight: 600; color: var(--primary);">
+                            <span id="currentClue">1</span>/10
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">Kalan Süre</div>
+                        <div style="font-size: 1.5rem; font-weight: 600; color: var(--secondary);" id="timeLeft">60s</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">Puan</div>
+                        <div style="font-size: 1.5rem; font-weight: 600; color: var(--accent);" id="potentialScore">100</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clue Card -->
+            <div class="mobile-card" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2)); border: 2px solid #667eea; min-height: 180px; display: flex; align-items: center; justify-content: center; text-align: center;">
+                <div>
+                    <div style="font-size: 2rem; margin-bottom: 1rem;">💡</div>
+                    <div style="font-size: 1.2rem; font-weight: 500; line-height: 1.6;" id="clueText">
+                        İpucu yükleniyor...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Answer Input -->
+            <div class="mobile-card">
+                <h3 style="margin: 0 0 1rem 0;">Kim Olduğumu Tahmin Et</h3>
+                <input
+                    type="text"
+                    class="input-mobile"
+                    id="answerInput"
+                    placeholder="İsmi yaz..."
+                    style="font-size: 1.1rem; padding: 1rem;"
+                >
+                <button class="btn-mobile btn-primary" onclick="submitAnswer()" id="submitBtn" style="margin-top: 1rem;">
+                    ✅ Cevabı Gönder
+                </button>
+            </div>
+
+            <!-- Next Clue Button (hidden initially) -->
+            <button class="btn-mobile btn-secondary" onclick="nextClue()" id="nextBtn" style="display: none;">
+                Yeni İpucu Al →
+            </button>
+        </div>
+    </div>
+
+    <!-- Success Screen -->
+    <div id="successScreen" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--dark); z-index: 9999; padding: 1rem; overflow-y: auto;">
+        <div class="mobile-container" style="padding-top: 2rem;">
+            <div class="mobile-card" style="text-align: center;">
+                <div style="font-size: 5rem; margin-bottom: 1rem;">🎉</div>
+                <h1>Buldun!</h1>
+                <p style="color: var(--text-gray); font-size: 1.1rem; margin: 1rem 0;">
+                    Doğru! Ben <strong id="correctName">...</strong>
+                </p>
+
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin: 2rem 0;">
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: var(--primary);" id="foundAtClue">3</div>
+                        <div class="stat-label">İpucunda Buldun</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" style="color: var(--accent);" id="finalScore">80</div>
+                        <div class="stat-label">Puan</div>
+                    </div>
+                </div>
+
+                <div class="mobile-card" style="background: rgba(102, 126, 234, 0.1); margin-bottom: 1rem;">
+                    <h4 style="margin: 0 0 0.5rem 0;">🏆 Harika İş!</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-gray); margin: 0;">
+                        <span id="clueCountText">3</span> ipucunda bularak <strong id="scoreText">80</strong> puan kazandın!
+                    </p>
+                </div>
+
+                <button class="btn-mobile btn-primary" onclick="goHome()">
+                    Ana Sayfaya Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Failure Screen -->
+    <div id="failureScreen" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--dark); z-index: 9999; padding: 1rem; overflow-y: auto;">
+        <div class="mobile-container" style="padding-top: 2rem;">
+            <div class="mobile-card" style="text-align: center;">
+                <div style="font-size: 5rem; margin-bottom: 1rem;">😔</div>
+                <h1>Bulamadın!</h1>
+                <p style="color: var(--text-gray); font-size: 1.1rem; margin: 1rem 0;">
+                    10 ipucu bitti ama bulamadın
+                </p>
+
+                <div class="mobile-card" style="background: rgba(255, 107, 107, 0.1); margin: 2rem 0;">
+                    <h4 style="margin: 0 0 0.5rem 0;">Kim Olduğumu Öğren</h4>
+                    <p style="font-size: 1.3rem; font-weight: 600; margin: 0;" id="revealName">
+                        Ben ...
+                    </p>
+                </div>
+
+                <button class="btn-mobile btn-primary" onclick="goHome()">
+                    Ana Sayfaya Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let gameData = null;
+        let gameId = null;
+        let currentClueIndex = 0;
+        let timeRemaining = 60;
+        let timer = null;
+        let inputLocked = false;
+        let backend = null;
+
+        const scoreValues = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10]; // Points per clue
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            gameId = urlParams.get('duel');
+
+            if (!gameId) {
+                alert('Geçersiz link!');
+                window.location.href = 'home.html';
+                return;
+            }
+
+            backend = new DuelloBackend();
+
+            try {
+                // Load game from database
+                const game = await backend.getGame(gameId);
+
+                if (!game || game.mode !== 'beni-bul') {
+                    alert('Oyun bulunamadı!');
+                    window.location.href = 'home.html';
+                    return;
+                }
+
+                // Build game data structure
+                gameData = {
+                    mode: game.mode,
+                    creator: game.settings?.creator || 'Bilinmeyen',
+                    clues: game.settings?.clues || [],
+                    currentClueIndex: game.settings?.currentClueIndex || 0
+                };
+
+                currentClueIndex = gameData.currentClueIndex;
+                showClue();
+            } catch (error) {
+                console.error('Error loading game:', error);
+                alert('Oyun yüklenirken hata oluştu!');
+                window.location.href = 'home.html';
+            }
+        });
+
+        function showClue() {
+            if (currentClueIndex >= 10) {
+                showFailure();
+                return;
+            }
+
+            // Reset state
+            inputLocked = false;
+            timeRemaining = 60;
+            document.getElementById('answerInput').value = '';
+            document.getElementById('answerInput').disabled = false;
+            document.getElementById('submitBtn').style.display = 'block';
+            document.getElementById('nextBtn').style.display = 'none';
+
+            // Update UI
+            document.getElementById('currentClue').textContent = currentClueIndex + 1;
+            document.getElementById('clueText').textContent = gameData.clues[currentClueIndex];
+            document.getElementById('potentialScore').textContent = scoreValues[currentClueIndex];
+
+            // Start timer
+            startTimer();
+        }
+
+        function startTimer() {
+            if (timer) clearInterval(timer);
+
+            timer = setInterval(() => {
+                timeRemaining--;
+                document.getElementById('timeLeft').textContent = timeRemaining + 's';
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timer);
+                    lockInput();
+                }
+            }, 1000);
+        }
+
+        function lockInput() {
+            inputLocked = true;
+            document.getElementById('answerInput').disabled = true;
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'block';
+            linkSystem.showToast('⏰ Süre doldu! Yeni ipucu al.');
+        }
+
+        function submitAnswer() {
+            if (inputLocked) return;
+
+            const answer = document.getElementById('answerInput').value.trim();
+
+            if (!answer) {
+                linkSystem.showToast('Lütfen bir isim yaz!');
+                return;
+            }
+
+            clearInterval(timer);
+
+            // Check if correct (case-insensitive)
+            const correctName = gameData.creator.toLowerCase();
+            const userAnswer = answer.toLowerCase();
+
+            if (correctName === userAnswer || correctName.includes(userAnswer) || userAnswer.includes(correctName)) {
+                // CORRECT!
+                showSuccess();
+            } else {
+                // WRONG
+                lockInput();
+                linkSystem.showToast('❌ Yanlış! Yeni ipucu almayı dene.');
+            }
+        }
+
+        function nextClue() {
+            currentClueIndex++;
+            gameData.currentClueIndex = currentClueIndex;
+            showClue();
+        }
+
+        async function showSuccess() {
+            clearInterval(timer);
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('successScreen').style.display = 'block';
+
+            const score = scoreValues[currentClueIndex];
+
+            document.getElementById('correctName').textContent = gameData.creator;
+            document.getElementById('foundAtClue').textContent = currentClueIndex + 1;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('clueCountText').textContent = currentClueIndex + 1;
+            document.getElementById('scoreText').textContent = score;
+
+            // Save to database
+            try {
+                await backend.updateGame(gameId, {
+                    status: 'completed',
+                    settings: {
+                        ...gameData,
+                        found: true,
+                        score: score
+                    }
+                });
+            } catch (error) {
+                console.error('Error saving result:', error);
+            }
+
+            gameData.found = true;
+            gameData.score = score;
+        }
+
+        function showFailure() {
+            clearInterval(timer);
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('failureScreen').style.display = 'block';
+
+            document.getElementById('revealName').textContent = `Ben ${gameData.creator}`;
+
+            gameData.found = false;
+            gameData.score = 0;
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+    </script>
+</body>
+</html>

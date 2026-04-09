@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soru Yönetimi - Admin Panel</title>
+    <link rel="stylesheet" href="../../frontend/css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-brand">
+                <h2>🎮 Duello Time</h2>
+                <p>Admin Panel</p>
+            </div>
+
+            <nav class="admin-nav">
+                <a href="../index.html" class="admin-nav-item">📊 Dashboard</a>
+                <a href="users.html" class="admin-nav-item">👥 Kullanıcılar</a>
+                <a href="questions.html" class="admin-nav-item active">❓ Soru Havuzu</a>
+                <a href="duels.html" class="admin-nav-item">⚔️ Düellolar</a>
+                <a href="reports.html" class="admin-nav-item">🚨 Şikayetler</a>
+                <a href="ai-settings.html" class="admin-nav-item">🤖 AI Ayarları</a>
+                <a href="analytics.html" class="admin-nav-item">📈 Analitik</a>
+            </nav>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-header">
+                <h1>Soru Havuzu Yönetimi</h1>
+                <button class="btn btn-primary" onclick="showAddQuestionModal()">+ Yeni Soru Ekle</button>
+            </header>
+
+            <!-- AI Generate Section -->
+            <div class="card" style="background: var(--gradient-3); margin-bottom: 2rem;">
+                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div style="font-size: 3rem;">🤖</div>
+                    <div>
+                        <h3 style="margin: 0;">AI ile Soru Üret</h3>
+                        <p style="opacity: 0.9; margin: 0;">Yapay zeka ile hızlı ve kaliteli sorular oluşturun</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-2" style="gap: 1.5rem;">
+                    <div>
+                        <label class="form-label">Kategori</label>
+                        <select class="form-control" id="aiCategory">
+                            <option value="all">Tüm Kategoriler</option>
+                            <option value="genel_kultur">Genel Kültür</option>
+                            <option value="spor">Spor</option>
+                            <option value="muzik">Müzik</option>
+                            <option value="sinema">Sinema</option>
+                            <option value="teknoloji">Teknoloji</option>
+                            <option value="bilim">Bilim</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Zorluk Seviyesi</label>
+                        <select class="form-control" id="aiDifficulty">
+                            <option value="easy">Kolay</option>
+                            <option value="medium" selected>Orta</option>
+                            <option value="hard">Zor</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Soru Sayısı</label>
+                        <input type="number" class="form-control" id="aiCount" value="10" min="1" max="100">
+                    </div>
+
+                    <div style="display: flex; align-items: flex-end;">
+                        <button class="btn btn-full" style="background: white; color: var(--dark-bg); font-weight: bold;" onclick="generateQuestionsWithAI()">
+                            🤖 AI ile Üret
+                        </button>
+                    </div>
+                </div>
+
+                <div id="aiProgress" class="hidden" style="margin-top: 1.5rem; text-align: center;">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 1rem;">AI sorular üretiyor...</p>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="card" style="margin-bottom: 2rem;">
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <input type="text" class="form-control" placeholder="Soru ara..." id="searchInput">
+                    </div>
+                    <select class="form-control" style="width: auto;" id="categoryFilter">
+                        <option value="">Tüm Kategoriler</option>
+                        <option value="genel_kultur">Genel Kültür</option>
+                        <option value="spor">Spor</option>
+                        <option value="muzik">Müzik</option>
+                        <option value="sinema">Sinema</option>
+                    </select>
+                    <select class="form-control" style="width: auto;" id="statusFilter">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="active">Aktif</option>
+                        <option value="pending">Onay Bekliyor</option>
+                        <option value="rejected">Reddedildi</option>
+                        <option value="ai_generated">AI Üretildi</option>
+                    </select>
+                    <button class="btn btn-secondary">🔍 Filtrele</button>
+                </div>
+            </div>
+
+            <!-- Questions Table -->
+            <div class="card">
+                <h3 class="card-title">Sorular (47,823 Toplam)</h3>
+
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                                <th style="padding: 1rem; text-align: left;">ID</th>
+                                <th style="padding: 1rem; text-align: left;">Soru</th>
+                                <th style="padding: 1rem; text-align: left;">Kategori</th>
+                                <th style="padding: 1rem; text-align: left;">Zorluk</th>
+                                <th style="padding: 1rem; text-align: left;">Durum</th>
+                                <th style="padding: 1rem; text-align: left;">AI</th>
+                                <th style="padding: 1rem; text-align: left;">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="questionsTable">
+                            <!-- Will be populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem;">
+                    <p style="color: var(--text-gray);">Sayfa 1 / 4,783</p>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline">← Önceki</button>
+                        <button class="btn btn-primary">1</button>
+                        <button class="btn btn-outline">2</button>
+                        <button class="btn btn-outline">3</button>
+                        <button class="btn btn-outline">Sonraki →</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Question Modal -->
+    <div id="addQuestionModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <span class="modal-close" onclick="closeModal('addQuestionModal')">&times;</span>
+            <h2 class="text-center mb-2">Yeni Soru Ekle</h2>
+
+            <div class="alert alert-warning" style="background: rgba(255, 193, 7, 0.2); border-left-color: var(--accent-color);">
+                💡 <strong>AI İpucu:</strong> Soru metnini yazdıktan sonra AI'dan şık önerileri alabilirsiniz!
+            </div>
+
+            <form id="addQuestionForm">
+                <div class="form-group">
+                    <label class="form-label">Soru Metni</label>
+                    <textarea class="form-control" rows="3" placeholder="Sorunuzu yazın..." id="questionText"></textarea>
+                    <button type="button" class="btn btn-secondary" style="margin-top: 0.5rem;" onclick="getAISuggestions()">
+                        🤖 AI'dan Şık Önerileri Al
+                    </button>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Kategori</label>
+                        <select class="form-control">
+                            <option>Genel Kültür</option>
+                            <option>Spor</option>
+                            <option>Müzik</option>
+                            <option>Sinema</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Zorluk</label>
+                        <select class="form-control">
+                            <option>Kolay</option>
+                            <option selected>Orta</option>
+                            <option>Zor</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Şıklar</label>
+                    <div id="optionsContainer">
+                        <input type="text" class="form-control" style="margin-bottom: 0.5rem;" placeholder="Şık 1">
+                        <input type="text" class="form-control" style="margin-bottom: 0.5rem;" placeholder="Şık 2">
+                        <input type="text" class="form-control" style="margin-bottom: 0.5rem;" placeholder="Şık 3">
+                        <input type="text" class="form-control" style="margin-bottom: 0.5rem;" placeholder="Şık 4">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Doğru Cevap</label>
+                    <select class="form-control">
+                        <option>Şık 1</option>
+                        <option>Şık 2</option>
+                        <option>Şık 3</option>
+                        <option>Şık 4</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Kaydet</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/admin.js"></script>
+    <script>
+        // Sample questions data
+        const mockQuestions = [
+            { id: 1, text: 'Türkiye\'nin başkenti neresidir?', category: 'Genel Kültür', difficulty: 'Kolay', status: 'active', aiGenerated: false },
+            { id: 2, text: 'Hangi gezegen Güneş\'e en yakındır?', category: 'Bilim', difficulty: 'Orta', status: 'active', aiGenerated: true },
+            { id: 3, text: '2018 FIFA Dünya Kupası\'nı hangi ülke kazandı?', category: 'Spor', difficulty: 'Orta', status: 'active', aiGenerated: true },
+            { id: 4, text: 'Hangi müzik aleti yaylı bir alettir?', category: 'Müzik', difficulty: 'Kolay', status: 'pending', aiGenerated: false },
+            { id: 5, text: 'Titanic filminin yönetmeni kimdir?', category: 'Sinema', difficulty: 'Orta', status: 'active', aiGenerated: true },
+        ];
+
+        function renderQuestions() {
+            const tbody = document.getElementById('questionsTable');
+            tbody.innerHTML = mockQuestions.map(q => `
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <td style="padding: 1rem;">#${q.id}</td>
+                    <td style="padding: 1rem;">${q.text}</td>
+                    <td style="padding: 1rem;"><span class="badge badge-secondary">${q.category}</span></td>
+                    <td style="padding: 1rem;">${q.difficulty}</td>
+                    <td style="padding: 1rem;"><span class="badge ${q.status === 'active' ? 'badge-success' : 'badge-warning'}">${q.status === 'active' ? 'Aktif' : 'Bekliyor'}</span></td>
+                    <td style="padding: 1rem;">${q.aiGenerated ? '🤖 Evet' : '❌ Hayır'}</td>
+                    <td style="padding: 1rem;">
+                        <button class="btn btn-outline" style="padding: 4px 12px; font-size: 0.85rem;">✏️</button>
+                        <button class="btn btn-outline" style="padding: 4px 12px; font-size: 0.85rem;">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showAddQuestionModal() {
+            document.getElementById('addQuestionModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        async function generateQuestionsWithAI() {
+            document.getElementById('aiProgress').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('aiProgress').classList.add('hidden');
+                alert('AI tarafından 10 yeni soru başarıyla üretildi! ✨');
+                location.reload();
+            }, 2000);
+        }
+
+        function getAISuggestions() {
+            const questionText = document.getElementById('questionText').value;
+            if (!questionText) {
+                alert('Lütfen önce soru metnini yazın!');
+                return;
+            }
+
+            alert('AI şık önerileri getiriliyor... ✨\n\nÖneriler:\n- İstanbul\n- Ankara\n- İzmir\n- Bursa');
+        }
+
+        renderQuestions();
+    </script>
+</body>
+</html>

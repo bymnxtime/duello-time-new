@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Duello Time</title>
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <div class="admin-brand">
+                <h2>🎮 Duello Time</h2>
+                <p>Admin Panel</p>
+            </div>
+
+            <nav class="admin-nav">
+                <a href="index.html" class="admin-nav-item active">
+                    📊 Dashboard
+                </a>
+                <a href="pages/users.html" class="admin-nav-item">
+                    👥 Kullanıcılar
+                </a>
+                <a href="pages/questions.html" class="admin-nav-item">
+                    ❓ Soru Havuzu
+                </a>
+                <a href="pages/duels.html" class="admin-nav-item">
+                    ⚔️ Düellolar
+                </a>
+                <a href="pages/reports.html" class="admin-nav-item">
+                    🚨 Şikayetler
+                </a>
+                <a href="pages/ai-settings.html" class="admin-nav-item">
+                    🤖 AI Ayarları
+                </a>
+                <a href="pages/analytics.html" class="admin-nav-item">
+                    📈 Analitik
+                </a>
+                <a href="../frontend/index.html" class="admin-nav-item" style="margin-top: auto;">
+                    🚪 Çıkış
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <!-- Header -->
+            <header class="admin-header">
+                <h1>Dashboard</h1>
+                <div class="admin-header-actions">
+                    <button class="btn btn-secondary">🔔 3 Bildirim</button>
+                    <div class="admin-user">
+                        <img src="https://ui-avatars.com/api/?name=Admin&size=40&background=FF6B6B&color=fff" alt="Admin" class="avatar avatar-sm">
+                        <span>Admin</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Stats Cards -->
+            <div class="admin-stats">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--gradient-1);">👥</div>
+                    <div class="stat-info">
+                        <h3>125,847</h3>
+                        <p>Toplam Kullanıcı</p>
+                        <span class="stat-change positive">+12% bu ay</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--gradient-2);">⚔️</div>
+                    <div class="stat-info">
+                        <h3>5.2M</h3>
+                        <p>Toplam Düello</p>
+                        <span class="stat-change positive">+8% bu hafta</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--gradient-3);">❓</div>
+                    <div class="stat-info">
+                        <h3>47,823</h3>
+                        <p>AI Üretilen Soru</p>
+                        <span class="stat-change positive">+25% bu ay</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #F093FB 0%, #F5576C 100%);">🟢</div>
+                    <div class="stat-info">
+                        <h3>12,543</h3>
+                        <p>Aktif Kullanıcı</p>
+                        <span class="stat-change">Son 24 saat</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-2" style="margin: 2rem 0;">
+                <div class="card">
+                    <h3 class="card-title">Kullanıcı Artışı (30 Gün)</h3>
+                    <div style="height: 300px; display: flex; align-items: center; justify-content: center; background: var(--dark-bg); border-radius: 10px;">
+                        <p style="color: var(--text-gray);">📈 Grafik burada gösterilecek</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Popüler Kategoriler</h3>
+                    <div style="display: grid; gap: 1rem; padding: 1rem;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span>Genel Kültür</span>
+                                <strong>35%</strong>
+                            </div>
+                            <div style="background: var(--dark-bg); height: 10px; border-radius: 5px; overflow: hidden;">
+                                <div style="background: var(--primary-color); height: 100%; width: 35%;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span>Spor</span>
+                                <strong>25%</strong>
+                            </div>
+                            <div style="background: var(--dark-bg); height: 10px; border-radius: 5px; overflow: hidden;">
+                                <div style="background: var(--secondary-color); height: 100%; width: 25%;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span>Müzik</span>
+                                <strong>20%</strong>
+                            </div>
+                            <div style="background: var(--dark-bg); height: 10px; border-radius: 5px; overflow: hidden;">
+                                <div style="background: var(--accent-color); height: 100%; width: 20%;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span>Sinema</span>
+                                <strong>15%</strong>
+                            </div>
+                            <div style="background: var(--dark-bg); height: 10px; border-radius: 5px; overflow: hidden;">
+                                <div style="background: var(--success); height: 100%; width: 15%;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span>Diğer</span>
+                                <strong>5%</strong>
+                            </div>
+                            <div style="background: var(--dark-bg); height: 10px; border-radius: 5px; overflow: hidden;">
+                                <div style="background: var(--warning); height: 100%; width: 5%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Stats -->
+            <div class="card" style="background: var(--gradient-3); margin-bottom: 2rem;">
+                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 3rem;">🤖</div>
+                    <div>
+                        <h3 style="margin: 0;">AI Performansı</h3>
+                        <p style="opacity: 0.9; margin: 0;">Yapay zeka sisteminin günlük özeti</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-4">
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 2rem; font-weight: bold;">15,423</div>
+                        <p style="margin: 0; opacity: 0.9;">Bugün Üretilen Soru</p>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 2rem; font-weight: bold;">98.5%</div>
+                        <p style="margin: 0; opacity: 0.9;">Doğruluk Oranı</p>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 2rem; font-weight: bold;">2,847</div>
+                        <p style="margin: 0; opacity: 0.9;">İçerik Moderasyonu</p>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+                        <div style="font-size: 2rem; font-weight: bold;">5,678</div>
+                        <p style="margin: 0; opacity: 0.9;">Performans Analizi</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="grid grid-2">
+                <div class="card">
+                    <h3 class="card-title">Son Kullanıcılar</h3>
+                    <div class="activity-list">
+                        <div class="activity-item">
+                            <img src="https://ui-avatars.com/api/?name=User1&size=40&background=FF6B6B&color=fff" alt="User" class="avatar avatar-sm">
+                            <div>
+                                <strong>user1</strong>
+                                <p>Yeni kayıt oldu</p>
+                            </div>
+                            <span class="time">2dk önce</span>
+                        </div>
+                        <div class="activity-item">
+                            <img src="https://ui-avatars.com/api/?name=User2&size=40&background=4ECDC4&color=fff" alt="User" class="avatar avatar-sm">
+                            <div>
+                                <strong>user2</strong>
+                                <p>Premium üye oldu</p>
+                            </div>
+                            <span class="time">5dk önce</span>
+                        </div>
+                        <div class="activity-item">
+                            <img src="https://ui-avatars.com/api/?name=User3&size=40&background=FFE66D&color=1A1A2E" alt="User" class="avatar avatar-sm">
+                            <div>
+                                <strong>user3</strong>
+                                <p>Level 20'ye ulaştı</p>
+                            </div>
+                            <span class="time">12dk önce</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Bekleyen Şikayetler</h3>
+                    <div class="activity-list">
+                        <div class="activity-item">
+                            <div style="background: var(--danger); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">⚠️</div>
+                            <div>
+                                <strong>Uygunsuz içerik</strong>
+                                <p>user_xyz hakkında şikayet</p>
+                            </div>
+                            <button class="btn btn-outline" style="padding: 4px 12px; font-size: 0.85rem;">İncele</button>
+                        </div>
+                        <div class="activity-item">
+                            <div style="background: var(--warning); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">🚨</div>
+                            <div>
+                                <strong>Spam şüphesi</strong>
+                                <p>user_abc hakkında şikayet</p>
+                            </div>
+                            <button class="btn btn-outline" style="padding: 4px 12px; font-size: 0.85rem;">İncele</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>

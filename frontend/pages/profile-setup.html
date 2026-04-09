@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil Oluştur - Duello Time</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container" style="padding: 2rem 20px; max-width: 800px;">
+        <!-- Progress Steps -->
+        <div style="margin-bottom: 3rem;">
+            <div style="display: flex; justify-content: space-between; position: relative;">
+                <div class="step active" data-step="1" style="flex: 1; text-align: center; position: relative; z-index: 1;">
+                    <div style="width: 50px; height: 50px; background: var(--primary-color); border-radius: 50%; margin: 0 auto 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold;">1</div>
+                    <p style="font-size: 0.9rem; color: var(--text-light);">Kişisel Bilgiler</p>
+                </div>
+                <div class="step" data-step="2" style="flex: 1; text-align: center; position: relative; z-index: 1;">
+                    <div style="width: 50px; height: 50px; background: var(--dark-bg-light); border-radius: 50%; margin: 0 auto 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold;">2</div>
+                    <p style="font-size: 0.9rem; color: var(--text-gray);">İlgi Alanları</p>
+                </div>
+                <div class="step" data-step="3" style="flex: 1; text-align: center; position: relative; z-index: 1;">
+                    <div style="width: 50px; height: 50px; background: var(--dark-bg-light); border-radius: 50%; margin: 0 auto 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold;">3</div>
+                    <p style="font-size: 0.9rem; color: var(--text-gray);">Hakkında</p>
+                </div>
+                <div style="position: absolute; top: 25px; left: 0; right: 0; height: 3px; background: var(--dark-bg-light); z-index: 0;"></div>
+                <div id="progressBar" style="position: absolute; top: 25px; left: 0; height: 3px; background: var(--primary-color); z-index: 0; width: 0%; transition: width 0.3s ease;"></div>
+            </div>
+        </div>
+
+        <!-- Step 1: Personal Info -->
+        <div id="step1" class="step-content card">
+            <h2 class="text-center mb-2">Profilini Oluştur</h2>
+            <p class="text-center" style="color: var(--text-gray); margin-bottom: 2rem;">Seni tanıyalım! Temel bilgilerini gir.</p>
+
+            <form id="step1Form">
+                <div class="form-group text-center">
+                    <div style="position: relative; display: inline-block;">
+                        <img id="avatarPreview" src="https://ui-avatars.com/api/?name=User&size=120&background=FF6B6B&color=fff" alt="Avatar" class="avatar avatar-lg" style="width: 120px; height: 120px;">
+                        <label for="avatarInput" style="position: absolute; bottom: 0; right: 0; background: var(--secondary-color); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid var(--dark-bg);">
+                            📷
+                        </label>
+                        <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+                    </div>
+                    <p style="color: var(--text-gray); margin-top: 0.5rem; font-size: 0.9rem;">Profil fotoğrafını yükle</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Doğum Tarihi</label>
+                    <input type="date" class="form-control" id="birthDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Cinsiyet</label>
+                    <select class="form-control" id="gender" required>
+                        <option value="">Seç</option>
+                        <option value="male">Erkek</option>
+                        <option value="female">Kadın</option>
+                        <option value="other">Diğer</option>
+                        <option value="prefer_not_to_say">Belirtmek İstemiyorum</option>
+                    </select>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-full" onclick="nextStep(2)">Devam Et →</button>
+            </form>
+        </div>
+
+        <!-- Step 2: Interests -->
+        <div id="step2" class="step-content card hidden">
+            <h2 class="text-center mb-2">İlgi Alanların</h2>
+            <p class="text-center" style="color: var(--text-gray); margin-bottom: 2rem;">En az 3 ilgi alanı seç (maksimum 10)</p>
+
+            <div id="interestsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                <!-- Interests will be dynamically added -->
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="button" class="btn btn-outline" style="flex: 1;" onclick="prevStep(1)">← Geri</button>
+                <button type="button" class="btn btn-primary" style="flex: 1;" onclick="nextStep(3)">Devam Et →</button>
+            </div>
+        </div>
+
+        <!-- Step 3: About -->
+        <div id="step3" class="step-content card hidden">
+            <h2 class="text-center mb-2">Hakkında</h2>
+            <p class="text-center" style="color: var(--text-gray); margin-bottom: 2rem;">Kendini tanıt!</p>
+
+            <form id="step3Form">
+                <div class="form-group">
+                    <label class="form-label">Biyografi</label>
+                    <textarea class="form-control" id="bio" rows="4" placeholder="Kendinden bahset... İlgi alanların, hobiler, motto..." maxlength="500"></textarea>
+                    <small style="color: var(--text-gray);">Max 500 karakter</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">En Sevdiğin Renk</label>
+                    <input type="text" class="form-control" id="favoriteColor" placeholder="Örn: Mavi">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">En Sevdiğin Yemek</label>
+                    <input type="text" class="form-control" id="favoriteFood" placeholder="Örn: Pizza">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">En Sevdiğin Film/Dizi</label>
+                    <input type="text" class="form-control" id="favoriteMovie" placeholder="Örn: Breaking Bad">
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <button type="button" class="btn btn-outline" style="flex: 1;" onclick="prevStep(2)">← Geri</button>
+                    <button type="submit" class="btn btn-secondary" style="flex: 1;">Tamamla ✓</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="../js/app.js"></script>
+    <script>
+        let currentStep = 1;
+        let selectedInterests = [];
+
+        const interests = [
+            { id: 1, name: 'Müzik', icon: '🎵' },
+            { id: 2, name: 'Spor', icon: '⚽' },
+            { id: 3, name: 'Sinema', icon: '🎬' },
+            { id: 4, name: 'Kitap', icon: '📚' },
+            { id: 5, name: 'Seyahat', icon: '✈️' },
+            { id: 6, name: 'Yemek', icon: '🍕' },
+            { id: 7, name: 'Teknoloji', icon: '💻' },
+            { id: 8, name: 'Oyun', icon: '🎮' },
+            { id: 9, name: 'Sanat', icon: '🎨' },
+            { id: 10, name: 'Moda', icon: '👗' },
+            { id: 11, name: 'Fotoğraf', icon: '📷' },
+            { id: 12, name: 'Dans', icon: '💃' },
+            { id: 13, name: 'Doğa', icon: '🌳' },
+            { id: 14, name: 'Hayvanlar', icon: '🐶' },
+            { id: 15, name: 'Bilim', icon: '🔬' },
+        ];
+
+        // Initialize interests grid
+        function initInterests() {
+            const grid = document.getElementById('interestsGrid');
+            interests.forEach(interest => {
+                const div = document.createElement('div');
+                div.className = 'interest-item';
+                div.dataset.id = interest.id;
+                div.style.cssText = 'background: var(--dark-bg); border: 2px solid transparent; border-radius: 10px; padding: 1rem; text-align: center; cursor: pointer; transition: all 0.3s ease;';
+                div.innerHTML = `
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">${interest.icon}</div>
+                    <div style="font-size: 0.9rem;">${interest.name}</div>
+                `;
+                div.onclick = () => toggleInterest(interest.id, div);
+                grid.appendChild(div);
+            });
+        }
+
+        function toggleInterest(id, element) {
+            const index = selectedInterests.indexOf(id);
+            if (index > -1) {
+                selectedInterests.splice(index, 1);
+                element.style.border = '2px solid transparent';
+                element.style.background = 'var(--dark-bg)';
+            } else {
+                if (selectedInterests.length >= 10) {
+                    alert('Maksimum 10 ilgi alanı seçebilirsiniz!');
+                    return;
+                }
+                selectedInterests.push(id);
+                element.style.border = '2px solid var(--primary-color)';
+                element.style.background = 'var(--dark-bg-light)';
+            }
+        }
+
+        function nextStep(step) {
+            if (step === 2) {
+                const birthDate = document.getElementById('birthDate').value;
+                const gender = document.getElementById('gender').value;
+                if (!birthDate || !gender) {
+                    alert('Lütfen tüm alanları doldurun!');
+                    return;
+                }
+            }
+
+            if (step === 3) {
+                if (selectedInterests.length < 3) {
+                    alert('Lütfen en az 3 ilgi alanı seçin!');
+                    return;
+                }
+            }
+
+            document.getElementById(`step${currentStep}`).classList.add('hidden');
+            document.getElementById(`step${step}`).classList.remove('hidden');
+
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.querySelector(`.step[data-step="${step}"]`).classList.add('active');
+            document.querySelector(`.step[data-step="${step}"] > div`).style.background = 'var(--primary-color)';
+
+            const progress = ((step - 1) / 2) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            currentStep = step;
+        }
+
+        function prevStep(step) {
+            document.getElementById(`step${currentStep}`).classList.add('hidden');
+            document.getElementById(`step${step}`).classList.remove('hidden');
+
+            const progress = ((step - 1) / 2) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            currentStep = step;
+        }
+
+        // Avatar preview
+        document.getElementById('avatarInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('avatarPreview').src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Form submission
+        document.getElementById('step3Form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const profileData = {
+                birthDate: document.getElementById('birthDate').value,
+                gender: document.getElementById('gender').value,
+                interests: selectedInterests,
+                bio: document.getElementById('bio').value,
+                favoriteColor: document.getElementById('favoriteColor').value,
+                favoriteFood: document.getElementById('favoriteFood').value,
+                favoriteMovie: document.getElementById('favoriteMovie').value,
+            };
+
+            // Save to localStorage (in real app, send to backend)
+            localStorage.setItem('profile', JSON.stringify(profileData));
+            localStorage.setItem('profileCompleted', 'true');
+
+            // Redirect to dashboard
+            window.location.href = 'dashboard.html';
+        });
+
+        // Initialize
+        initInterests();
+    </script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Düello Ringi - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>⚔️ Düello Ringi</h1>
+        <button class="icon-btn" onclick="showHelp()">?</button>
+    </div>
+
+    <div class="mobile-container">
+        <!-- Hero Card -->
+        <div class="mobile-card" style="background: var(--gradient-2); margin-top: 1rem; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">⚔️</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Düello Ringi</h2>
+            <p style="opacity: 0.9; margin: 0;">Anahtar kelime gir, 5 soru ile sırayla oyna!</p>
+        </div>
+
+        <!-- Keyword Input -->
+        <div class="mobile-card">
+            <h3>Anahtar Kelime</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                Düellonun konusunu belirle. AI otomatik 5 soru üretecek.
+            </p>
+
+            <input
+                type="text"
+                class="input-mobile"
+                id="keywordInput"
+                placeholder="Anahtar kelime gir..."
+                style="margin-bottom: 0.5rem;"
+            >
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;">
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Fenerbahçe')">⚽ Fenerbahçe</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Tarih')">📜 Tarih</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Siyaset')">🏛️ Siyaset</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Teknoloji')">💻 Teknoloji</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectKeyword('Müzik')">🎵 Müzik</span>
+            </div>
+        </div>
+
+        <!-- Rakip Seç -->
+        <div class="mobile-card">
+            <h3>Rakip Seç</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                Kiminle düelloya girmek istersin?
+            </p>
+
+            <!-- Arkadaş Listesi -->
+            <div style="margin-bottom: 1.5rem;">
+                <h4 style="font-size: 0.9rem; color: var(--text-gray); margin-bottom: 0.75rem;">Oyundaki Kişiler</h4>
+                <div id="friendsList">
+                    <div class="mobile-card" style="background: var(--dark); padding: 1rem; margin-bottom: 0.5rem; cursor: pointer;" onclick="selectFriend('Ayşe')">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <img src="https://ui-avatars.com/api/?name=Ayse&size=40&background=FF6B6B&color=fff" style="width: 40px; height: 40px; border-radius: 50%;">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 600;">Ayşe Yılmaz</div>
+                                <div style="font-size: 0.85rem; color: var(--text-gray);">Online</div>
+                            </div>
+                            <div>→</div>
+                        </div>
+                    </div>
+
+                    <div class="mobile-card" style="background: var(--dark); padding: 1rem; margin-bottom: 0.5rem; cursor: pointer;" onclick="selectFriend('Mehmet')">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <img src="https://ui-avatars.com/api/?name=Mehmet&size=40&background=4ECDC4&color=fff" style="width: 40px; height: 40px; border-radius: 50%;">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 600;">Mehmet Kaya</div>
+                                <div style="font-size: 0.85rem; color: var(--text-gray);">Online</div>
+                            </div>
+                            <div>→</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Link ile Davet -->
+            <div style="text-align: center; margin: 1.5rem 0;">
+                <div style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 0.5rem;">veya</div>
+            </div>
+
+            <button class="btn-mobile btn-outline" onclick="createInviteLink()">
+                🔗 Link ile Davet Oluştur
+            </button>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">⚔️</div>
+                <h2>Davet Linki Hazır!</h2>
+                <p style="color: var(--text-gray);">
+                    <strong id="shareKeyword"></strong> konusunda düello!
+                </p>
+            </div>
+
+            <div class="link-share-card">
+                <h3>📤 Paylaş</h3>
+                <p style="font-size: 0.9rem; opacity: 0.9; margin-bottom: 1rem;">
+                    5 soru, sırayla oynama, 10 saniye/soru
+                </p>
+
+                <div class="link-input-container">
+                    <input type="text" class="link-input" id="shareLinkInput" readonly>
+                    <button class="copy-btn" onclick="copyLink()">Kopyala</button>
+                </div>
+
+                <div class="share-buttons">
+                    <button class="share-btn" onclick="shareWhatsApp()">📱 WhatsApp</button>
+                    <button class="share-btn" onclick="shareInstagram()">📸 Instagram</button>
+                    <button class="share-btn" onclick="shareTwitter()">🐦 Twitter</button>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()">Ana Sayfaya Dön</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let keyword = '';
+        let shareLink = '';
+
+        function selectKeyword(kw) {
+            document.getElementById('keywordInput').value = kw;
+            keyword = kw;
+        }
+
+        function selectFriend(friendName) {
+            keyword = document.getElementById('keywordInput').value.trim();
+
+            if (!keyword) {
+                linkSystem.showToast('Önce anahtar kelime girin!');
+                return;
+            }
+
+            if (confirm(`${friendName} ile ${keyword} konusunda düelloya başlamak istiyor musun?`)) {
+                startGame(friendName, 'direct');
+            }
+        }
+
+        function createInviteLink() {
+            keyword = document.getElementById('keywordInput').value.trim();
+
+            if (!keyword) {
+                linkSystem.showToast('Önce anahtar kelime girin!');
+                return;
+            }
+
+            const friendName = prompt('Arkadaşının adı? (opsiyonel)') || 'Rakip';
+            startGame(friendName, 'link');
+        }
+
+        async function startGame(opponentName, type) {
+            showLoading('Oyun hazırlanıyor...');
+
+            try {
+                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser"}');
+                const backend = new DuelloBackend();
+
+                // Create game in database
+                const gameId = await backend.createGame('duello-ringi', userData.username, {
+                    keyword: keyword,
+                    creator: userData.username,
+                    opponent: opponentName,
+                    questionCount: 5,
+                    currentQuestion: 0,
+                    currentTurn: 0,
+                    turnBased: true
+                });
+
+                // Add players
+                await backend.addPlayer(gameId, userData.username, userData.username);
+                await backend.addPlayer(gameId, opponentName, opponentName);
+
+                hideLoading();
+
+                if (type === 'direct') {
+                    // Doğrudan oyuna başla
+                    window.location.href = `play-turn-based.html?duel=${gameId}`;
+                } else {
+                    // Link oluştur
+                    const baseUrl = window.location.origin + window.location.pathname.replace('create-duello-ringi.html', '');
+                    shareLink = `${baseUrl}play-turn-based.html?duel=${gameId}`;
+                    document.getElementById('shareLinkInput').value = shareLink;
+                    document.getElementById('shareKeyword').textContent = keyword;
+                    document.getElementById('shareModal').classList.add('active');
+                }
+            } catch (error) {
+                console.error('Error creating game:', error);
+                hideLoading();
+                alert('Oyun oluştururken hata oluştu!');
+            }
+        }
+
+        function copyLink() {
+            linkSystem.copyLink(shareLink);
+        }
+
+        function shareWhatsApp() {
+            linkSystem.shareWhatsApp(shareLink, `⚔️ ${keyword} konusunda Düello Ringi'ne katıl!`);
+        }
+
+        function shareInstagram() {
+            linkSystem.shareInstagram(shareLink, 'Düello Ringi');
+        }
+
+        function shareTwitter() {
+            linkSystem.shareTwitter(shareLink, `⚔️ ${keyword} Düello Ringi!`);
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function showHelp() {
+            alert('Düello Ringi:\n\n1. Anahtar kelime gir\n2. Rakip seç (oyundaki kişi veya link)\n3. AI otomatik 5 soru üretir\n4. Sırayla oynarsınız\n5. Her soru 10 saniye\n6. En çok puan alan kazanır!');
+        }
+
+        function showLoading(message) {
+            const loading = document.createElement('div');
+            loading.id = 'loadingOverlay';
+            loading.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            loading.innerHTML = `
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 1rem; color: white;">${message}</p>
+                </div>
+            `;
+            document.body.appendChild(loading);
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loadingOverlay');
+            if (loading) loading.remove();
+        }
+    </script>
+</body>
+</html>
