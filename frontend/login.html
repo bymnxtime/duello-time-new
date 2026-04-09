@@ -183,7 +183,14 @@
                 localStorage.setItem('user', JSON.stringify(userData));
                 localStorage.setItem('userId', data.user.id);
 
-                window.location.href = 'home.html';
+                // Redirect to return URL if exists
+                const returnUrl = localStorage.getItem('returnUrl');
+                if (returnUrl) {
+                    localStorage.removeItem('returnUrl');
+                    window.location.href = returnUrl;
+                } else {
+                    window.location.href = 'home.html';
+                }
             } catch (err) {
                 hideLoading();
                 console.error('Sign in error:', err);
@@ -205,7 +212,17 @@
             };
 
             localStorage.setItem('user', JSON.stringify(userData));
-            window.location.href = 'home.html';
+
+            // Check if there's a return URL (for game invites)
+            const returnUrl = localStorage.getItem('returnUrl');
+            if (returnUrl && returnUrl.includes('play-')) {
+                // If it's a play page, allow guest to continue
+                localStorage.removeItem('returnUrl');
+                window.location.href = returnUrl;
+            } else {
+                // Otherwise go to home
+                window.location.href = 'home.html';
+            }
         }
 
         function forgotPassword() {

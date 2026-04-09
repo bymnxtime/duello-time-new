@@ -110,6 +110,16 @@
     <!-- Scripts -->
     <script src="js/linkSystem.js"></script>
     <script>
+        // Check if user is logged in
+        window.addEventListener('DOMContentLoaded', () => {
+            const userData = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!userData.username || userData.isGuest) {
+                alert('Ben Bilirim oluşturmak için giriş yapmalısın! 🔒');
+                localStorage.setItem('returnUrl', window.location.href);
+                window.location.href = 'login.html';
+            }
+        });
+
         let shareLink = '';
 
         function selectFriend(friendName) {

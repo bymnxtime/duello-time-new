@@ -74,6 +74,23 @@
         </div>
     </div>
 
+    <!-- Login Required Modal -->
+    <div id="loginModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 10000; padding: 1rem; align-items: center; justify-content: center;">
+        <div class="mobile-card" style="max-width: 400px; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🔒</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Giriş Gerekli</h2>
+            <p style="color: var(--text-gray); margin: 0 0 2rem 0;">
+                Sonuçları görmek için giriş yapmalısın!
+            </p>
+            <button class="btn-mobile btn-primary" onclick="goToLogin()" style="width: 100%; margin-bottom: 0.75rem;">
+                Giriş Yap
+            </button>
+            <button class="btn-mobile btn-outline" onclick="closeLoginModal()" style="width: 100%;">
+                İptal
+            </button>
+        </div>
+    </div>
+
     <!-- Success Screen -->
     <div id="successScreen" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--dark); z-index: 9999; padding: 1rem; overflow-y: auto;">
         <div class="mobile-container" style="padding-top: 2rem;">
@@ -264,6 +281,14 @@
 
         async function showSuccess() {
             clearInterval(timer);
+
+            // Check if user is logged in
+            const userData = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!userData.username || userData.isGuest) {
+                showLoginModal();
+                return;
+            }
+
             document.getElementById('gameScreen').style.display = 'none';
             document.getElementById('successScreen').style.display = 'block';
 
@@ -295,6 +320,14 @@
 
         function showFailure() {
             clearInterval(timer);
+
+            // Check if user is logged in
+            const userData = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!userData.username || userData.isGuest) {
+                showLoginModal();
+                return;
+            }
+
             document.getElementById('gameScreen').style.display = 'none';
             document.getElementById('failureScreen').style.display = 'block';
 
@@ -306,6 +339,20 @@
 
         function goHome() {
             window.location.href = 'home.html';
+        }
+
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'flex';
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').style.display = 'none';
+            window.location.href = 'home.html';
+        }
+
+        function goToLogin() {
+            localStorage.setItem('returnUrl', window.location.href);
+            window.location.href = 'login.html';
         }
     </script>
 </body>
