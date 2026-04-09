@@ -12,10 +12,145 @@
     <!-- Supabase Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
+
+    <style>
+        /* Side Menu Styles */
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 998;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .menu-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 280px;
+            max-width: 85%;
+            background: var(--card-bg);
+            z-index: 999;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .side-menu.active {
+            transform: translateX(0);
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            color: var(--text);
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover, .menu-item:active {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .menu-item span:first-child {
+            width: 2rem;
+            text-align: center;
+        }
+
+        /* Adjust header for menu button */
+        .mobile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+        }
+
+        .mobile-header h1 {
+            flex: 1;
+            text-align: center;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+    </style>
 </head>
 <body>
+    <!-- Side Menu Overlay -->
+    <div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+
+    <!-- Side Menu -->
+    <div class="side-menu" id="sideMenu">
+        <div style="padding: 2rem 1.5rem; background: var(--gradient-1); border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <img id="menuAvatar" src="https://ui-avatars.com/api/?name=Demo+User&size=60&background=1A1A2E&color=fff" style="width: 60px; height: 60px; border-radius: 50%; margin-bottom: 1rem;">
+            <h3 style="margin: 0 0 0.25rem 0;" id="menuUserName">DemoUser</h3>
+            <div style="font-size: 0.9rem; opacity: 0.9;">Level <strong id="menuUserLevel">12</strong> • 🏆 <strong id="menuUserPoints">845</strong></div>
+        </div>
+
+        <div style="padding: 1rem 0;">
+            <a href="#" class="menu-item" onclick="goToProfile(); return false;">
+                <span style="font-size: 1.5rem;">👤</span>
+                <span>Profilim</span>
+            </a>
+
+            <a href="#" class="menu-item" onclick="goToLeaderboard(); return false;">
+                <span style="font-size: 1.5rem;">🏆</span>
+                <span>Liderlik Tablosu</span>
+            </a>
+
+            <a href="#" class="menu-item" onclick="goToMyDuels(); return false;">
+                <span style="font-size: 1.5rem;">⚔️</span>
+                <span>Düellolarım</span>
+            </a>
+
+            <a href="#" class="menu-item" onclick="goToFriends(); return false;">
+                <span style="font-size: 1.5rem;">👥</span>
+                <span>Arkadaşlarım</span>
+            </a>
+
+            <a href="#" class="menu-item" onclick="goToSettings(); return false;">
+                <span style="font-size: 1.5rem;">⚙️</span>
+                <span>Ayarlar</span>
+            </a>
+
+            <a href="#" class="menu-item" onclick="showHelp(); return false;">
+                <span style="font-size: 1.5rem;">❓</span>
+                <span>Yardım</span>
+            </a>
+
+            <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;"></div>
+
+            <a href="#" class="menu-item" style="color: #ff6b6b;" onclick="logout(); return false;">
+                <span style="font-size: 1.5rem;">🚪</span>
+                <span>Çıkış Yap</span>
+            </a>
+        </div>
+
+        <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 1rem; text-align: center; font-size: 0.85rem; color: var(--text-gray); border-top: 1px solid rgba(255,255,255,0.1);">
+            Duello Time v1.0<br>
+            <span style="font-size: 0.75rem; opacity: 0.7;">© 2024 Tüm hakları saklıdır</span>
+        </div>
+    </div>
+
     <!-- Mobile Header -->
     <div class="mobile-header">
+        <button class="icon-btn" onclick="openMenu()">☰</button>
         <h1>🎮 Duello Time</h1>
         <div class="header-actions">
             <button class="icon-btn" onclick="showNotifications()">🔔</button>
@@ -211,6 +346,58 @@
 
         function goToProfile() {
             window.location.href = 'profile-mobile.html';
+        }
+
+        // Side Menu Functions
+        function openMenu() {
+            document.getElementById('sideMenu').classList.add('active');
+            document.getElementById('menuOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            // Update menu user info
+            document.getElementById('menuUserName').textContent = userData.username;
+            document.getElementById('menuUserLevel').textContent = userData.level || 12;
+            document.getElementById('menuUserPoints').textContent = userData.points || 845;
+        }
+
+        function closeMenu() {
+            document.getElementById('sideMenu').classList.remove('active');
+            document.getElementById('menuOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function goToLeaderboard() {
+            closeMenu();
+            window.location.href = 'leaderboard-mobile.html';
+        }
+
+        function goToMyDuels() {
+            closeMenu();
+            window.location.href = 'my-duels.html';
+        }
+
+        function goToFriends() {
+            closeMenu();
+            alert('Arkadaşlar sayfası yakında gelecek! 👥');
+        }
+
+        function goToSettings() {
+            closeMenu();
+            alert('Ayarlar sayfası yakında gelecek! ⚙️');
+        }
+
+        function showHelp() {
+            closeMenu();
+            alert('Duello Time Yardım\n\n🎯 Ben Bilirim: Arkadaşını ne kadar iyi biliyorsun?\n⚔️ Düello Ringi: Anahtar kelime ile düello\n🏆 Zirve Yarışı: Liderlik tablosunda yüksel\n💘 Duello Date: Sana uygun kişileri bul\n🔍 Beni Bul: 10 ipucuyla kim olduğunu bul');
+        }
+
+        function logout() {
+            if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
+                localStorage.removeItem('user');
+                localStorage.removeItem('userId');
+                closeMenu();
+                window.location.href = 'index.html';
+            }
         }
 
         // Load active duels
