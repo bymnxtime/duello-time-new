@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Giriş Yap - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="mobile-container" style="max-width: 400px; padding: 2rem 1rem;">
+        <!-- Logo & Title -->
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🎮</div>
+            <h1 style="margin: 0 0 0.5rem 0; font-size: 2.5rem;">Duello Time</h1>
+            <p style="opacity: 0.9; margin: 0;">Meydan Okumaya Hazır mısın?</p>
+        </div>
+
+        <!-- Login Card -->
+        <div class="mobile-card" style="padding: 2rem;">
+            <h2 style="margin: 0 0 1.5rem 0; text-align: center;">Giriş Yap</h2>
+
+            <!-- Google Sign In Button -->
+            <button class="btn-mobile" onclick="signInWithGoogle()"
+                    style="background: white; color: #333; width: 100%; padding: 1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                <svg width="20" height="20" viewBox="0 0 20 20">
+                    <path fill="#4285F4" d="M19.6 10.23c0-.82-.1-1.42-.25-2.05H10v3.72h5.5c-.15.96-.74 2.31-2.04 3.22v2.45h3.16c1.89-1.73 2.98-4.3 2.98-7.34z"/>
+                    <path fill="#34A853" d="M13.46 15.13c-.83.59-1.96 1-3.46 1-2.64 0-4.88-1.74-5.68-4.15H1.07v2.52C2.72 17.75 6.09 20 10 20c2.7 0 4.96-.89 6.62-2.42l-3.16-2.45z"/>
+                    <path fill="#FBBC05" d="M3.99 10c0-.69.12-1.35.32-1.97V5.51H1.07A9.973 9.973 0 000 10c0 1.61.39 3.14 1.07 4.49l3.24-2.52c-.2-.62-.32-1.28-.32-1.97z"/>
+                    <path fill="#EA4335" d="M10 3.88c1.88 0 3.13.81 3.85 1.48l2.84-2.76C14.96.99 12.7 0 10 0 6.09 0 2.72 2.25 1.07 5.51l3.24 2.52C5.12 5.62 7.36 3.88 10 3.88z"/>
+                </svg>
+                Google ile Giriş Yap
+            </button>
+
+            <!-- Divider -->
+            <div style="display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0;">
+                <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.2);"></div>
+                <span style="color: var(--text-gray); font-size: 0.9rem;">veya</span>
+                <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.2);"></div>
+            </div>
+
+            <!-- Email Input -->
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-gray);">E-posta</label>
+                <input type="email" id="emailInput" class="input-mobile" placeholder="ornek@email.com" style="width: 100%;">
+            </div>
+
+            <!-- Password Input -->
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-gray);">Şifre</label>
+                <input type="password" id="passwordInput" class="input-mobile" placeholder="••••••••" style="width: 100%;">
+            </div>
+
+            <!-- Sign In Button -->
+            <button class="btn-mobile btn-primary" onclick="signInWithEmail()" style="width: 100%; margin-bottom: 1rem;">
+                Giriş Yap
+            </button>
+
+            <!-- Forgot Password -->
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <a href="#" onclick="forgotPassword(); return false;" style="color: var(--primary); font-size: 0.9rem; text-decoration: none;">
+                    Şifremi Unuttum
+                </a>
+            </div>
+
+            <!-- Divider -->
+            <div style="height: 1px; background: rgba(255,255,255,0.2); margin: 1.5rem 0;"></div>
+
+            <!-- Sign Up Link -->
+            <div style="text-align: center;">
+                <p style="color: var(--text-gray); margin: 0 0 1rem 0; font-size: 0.9rem;">Hesabın yok mu?</p>
+                <button class="btn-mobile btn-outline" onclick="goToSignUp()" style="width: 100%;">
+                    Kayıt Ol
+                </button>
+            </div>
+        </div>
+
+        <!-- Guest Access -->
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <button class="btn-mobile btn-outline" onclick="continueAsGuest()" style="background: rgba(255,255,255,0.1); border: none;">
+                🎮 Misafir Olarak Devam Et
+            </button>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 2rem; color: rgba(255,255,255,0.7); font-size: 0.85rem;">
+            Duello Time v1.0<br>
+            <span style="font-size: 0.75rem;">© 2024 Tüm hakları saklıdır</span>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 9999; display: flex; align-items: center; justify-content: center;">
+        <div style="text-align: center;">
+            <div class="spinner" style="width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.2); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem;"></div>
+            <p style="color: white; font-size: 1.1rem;">Giriş yapılıyor...</p>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(
+            'https://edasmobbaxtvgsefuisk.supabase.co',
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkYXNtb2JiYXh0dmdzZWZ1aXNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NTc3NjUsImV4cCI6MjA5MTIzMzc2NX0.NKnCqQ7FVdzD_IOzfLRaCm18rdivR2bi9pfwipLOZko'
+        );
+
+        // Check if already logged in
+        window.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                // Already logged in, redirect to home
+                window.location.href = 'home.html';
+            }
+
+            // Handle OAuth callback
+            const hashParams = new URLSearchParams(window.location.hash.substring(1));
+            if (hashParams.get('access_token')) {
+                showLoading();
+                setTimeout(() => {
+                    window.location.href = 'home.html';
+                }, 1000);
+            }
+        });
+
+        async function signInWithGoogle() {
+            showLoading();
+
+            try {
+                const { data, error } = await supabase.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: {
+                        redirectTo: window.location.origin + '/home.html'
+                    }
+                });
+
+                if (error) {
+                    hideLoading();
+                    alert('Google ile giriş yapılamadı: ' + error.message);
+                }
+            } catch (err) {
+                hideLoading();
+                console.error('Google sign in error:', err);
+                alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+            }
+        }
+
+        async function signInWithEmail() {
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+
+            if (!email || !password) {
+                alert('Lütfen e-posta ve şifrenizi girin!');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email: email,
+                    password: password
+                });
+
+                if (error) {
+                    hideLoading();
+                    alert('Giriş başarısız: ' + error.message);
+                    return;
+                }
+
+                // Success - save user data
+                const userData = {
+                    id: data.user.id,
+                    email: data.user.email,
+                    username: data.user.user_metadata?.username || data.user.email.split('@')[0],
+                    level: 1,
+                    points: 0
+                };
+
+                localStorage.setItem('user', JSON.stringify(userData));
+                localStorage.setItem('userId', data.user.id);
+
+                window.location.href = 'home.html';
+            } catch (err) {
+                hideLoading();
+                console.error('Sign in error:', err);
+                alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+            }
+        }
+
+        function goToSignUp() {
+            window.location.href = 'signup.html';
+        }
+
+        function continueAsGuest() {
+            // Set demo user
+            const userData = {
+                username: 'Misafir' + Math.floor(Math.random() * 1000),
+                level: 1,
+                points: 0,
+                isGuest: true
+            };
+
+            localStorage.setItem('user', JSON.stringify(userData));
+            window.location.href = 'home.html';
+        }
+
+        function forgotPassword() {
+            const email = prompt('Şifre sıfırlama linki göndermek için e-posta adresinizi girin:');
+            if (email) {
+                alert('Şifre sıfırlama linki ' + email + ' adresine gönderildi!');
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    </script>
+
+    <style>
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .input-mobile {
+            box-sizing: border-box;
+        }
+
+        .btn-mobile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+    </style>
+</body>
+</html>
