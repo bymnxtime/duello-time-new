@@ -102,12 +102,6 @@
     </div>
 
     <script>
-        // Initialize Supabase client
-        const supabase = window.supabase.createClient(
-            'https://edasmobbaxtvgsefuisk.supabase.co',
-            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkYXNtb2JiYXh0dmdzZWZ1aXNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NTc3NjUsImV4cCI6MjA5MTIzMzc2NX0.NKnCqQ7FVdzD_IOzfLRaCm18rdivR2bi9pfwipLOZko'
-        );
-
         // Check if already logged in
         window.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await supabase.auth.getSession();
