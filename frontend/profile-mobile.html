@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Profilim - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>Profilim</h1>
+        <button class="icon-btn" onclick="editProfile()">✏️</button>
+    </div>
+
+    <div class="mobile-container" style="padding-top: 1rem;">
+        <!-- Profile Card -->
+        <div class="mobile-card" style="background: var(--gradient-1); text-align: center;">
+            <div style="position: relative; display: inline-block; margin-bottom: 1rem;">
+                <img id="userAvatar" src="https://ui-avatars.com/api/?name=Demo+User&size=100&background=1A1A2E&color=fff"
+                     style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.2);">
+                <button class="icon-btn" style="position: absolute; bottom: 0; right: 0; background: var(--primary); width: 35px; height: 35px; border-radius: 50%; font-size: 1.2rem;">
+                    📷
+                </button>
+            </div>
+
+            <h2 style="margin: 0 0 0.5rem 0;" id="userName">DemoUser</h2>
+            <p style="color: rgba(255,255,255,0.8); margin: 0 0 1rem 0;" id="userBio">Düello Time oyuncusu</p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.2);">
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: 600; color: var(--accent);" id="userLevel">12</div>
+                    <div style="font-size: 0.85rem; opacity: 0.9;">Level</div>
+                </div>
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: 600; color: var(--primary);" id="userPoints">845</div>
+                    <div style="font-size: 0.85rem; opacity: 0.9;">Puan</div>
+                </div>
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: 600; color: var(--secondary);" id="userRank">15</div>
+                    <div style="font-size: 0.85rem; opacity: 0.9;">Sıra</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="mobile-card">
+            <h3 style="margin: 0 0 1rem 0;">İstatistikler</h3>
+
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--primary);" id="gamesPlayed">24</div>
+                    <div class="stat-label">Oyun</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--secondary);" id="gamesWon">18</div>
+                    <div class="stat-label">Galibiyet</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: var(--accent);" id="winRate">75%</div>
+                    <div class="stat-label">Kazanma Oranı</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="color: #667eea;" id="streak">5</div>
+                    <div class="stat-label">Seri</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Achievements -->
+        <div class="mobile-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="margin: 0;">Başarılar</h3>
+                <span class="badge badge-primary" id="achievementCount">8/20</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem;">
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">🏆</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">İlk Zafer</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">🔥</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">5 Seri</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">⭐</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">Yıldız</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">👑</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">Şampiyon</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px; opacity: 0.3;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">🎯</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">10 Zafer</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px; opacity: 0.3;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">💎</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">Elmas</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px; opacity: 0.3;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">🚀</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">Roket</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px; opacity: 0.3;">
+                    <div style="font-size: 2rem; margin-bottom: 0.25rem;">🌟</div>
+                    <div style="font-size: 0.75rem; color: var(--text-gray);">Süper</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Games -->
+        <div class="mobile-card">
+            <h3 style="margin: 0 0 1rem 0;">Son Oyunlar</h3>
+
+            <div id="recentGamesContainer">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; margin-bottom: 0.5rem; background: rgba(255,255,255,0.05); border-radius: 8px; border-left: 3px solid var(--secondary);">
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Ben Bilirim</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">vs Ayşe • 2 saat önce</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="badge badge-success">Kazandın</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray); margin-top: 0.25rem;">+50 puan</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; margin-bottom: 0.5rem; background: rgba(255,255,255,0.05); border-radius: 8px; border-left: 3px solid var(--secondary);">
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Düello Ringi</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">vs Mehmet • 5 saat önce</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="badge badge-success">Kazandın</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray); margin-top: 0.25rem;">+45 puan</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; margin-bottom: 0.5rem; background: rgba(255,255,255,0.05); border-radius: 8px; border-left: 3px solid #ff6b6b;">
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Beni Bul</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">vs Ali • 1 gün önce</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="badge" style="background: #ff6b6b;">Kaybettin</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray); margin-top: 0.25rem;">-10 puan</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: rgba(255,255,255,0.05); border-radius: 8px; border-left: 3px solid var(--secondary);">
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Zirve Yarışı</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray);">Genel • 2 gün önce</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="badge badge-success">3. Oldun</div>
+                        <div style="font-size: 0.85rem; color: var(--text-gray); margin-top: 0.25rem;">+30 puan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="mobile-card">
+            <h3 style="margin: 0 0 1rem 0;">Ayarlar</h3>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <div>
+                    <div style="font-weight: 600;">Bildirimler</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray);">Düello davetleri ve sonuçlar</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" checked id="notificationsToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <div>
+                    <div style="font-weight: 600;">Ses Efektleri</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray);">Oyun içi sesler</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" checked id="soundToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
+                <div>
+                    <div style="font-weight: 600;">Gizli Profil</div>
+                    <div style="font-size: 0.85rem; color: var(--text-gray);">Sadece arkadaşlar görebilir</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="privateToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div style="padding-bottom: 6rem;"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item">
+            <div class="nav-item-icon">🏠</div>
+            <div>Ana Sayfa</div>
+        </a>
+        <a href="leaderboard-mobile.html" class="nav-item">
+            <div class="nav-item-icon">🏆</div>
+            <div>Liderlik</div>
+        </a>
+        <a href="my-duels.html" class="nav-item">
+            <div class="nav-item-icon">⚔️</div>
+            <div>Düellolarım</div>
+        </a>
+        <a href="profile-mobile.html" class="nav-item active">
+            <div class="nav-item-icon">👤</div>
+            <div>Profil</div>
+        </a>
+    </nav>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        // Load user data
+        const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser", "level": 12, "points": 845}');
+
+        // Update UI
+        document.getElementById('userName').textContent = userData.username;
+        document.getElementById('userLevel').textContent = userData.level || 12;
+        document.getElementById('userPoints').textContent = userData.points || 845;
+        document.getElementById('userRank').textContent = userData.rank || 15;
+
+        // Calculate stats
+        const gamesPlayed = userData.gamesPlayed || 24;
+        const gamesWon = userData.gamesWon || 18;
+        const winRate = Math.round((gamesWon / gamesPlayed) * 100);
+
+        document.getElementById('gamesPlayed').textContent = gamesPlayed;
+        document.getElementById('gamesWon').textContent = gamesWon;
+        document.getElementById('winRate').textContent = winRate + '%';
+        document.getElementById('streak').textContent = userData.streak || 5;
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function editProfile() {
+            const newUsername = prompt('Yeni kullanıcı adı:', userData.username);
+            if (newUsername && newUsername.trim()) {
+                userData.username = newUsername.trim();
+                localStorage.setItem('user', JSON.stringify(userData));
+                document.getElementById('userName').textContent = userData.username;
+                alert('Profil güncellendi! ✅');
+            }
+        }
+    </script>
+
+    <style>
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255,255,255,0.1);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+    </style>
+</body>
+</html>

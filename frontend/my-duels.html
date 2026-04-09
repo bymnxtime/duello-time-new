@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Düellolarım - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>⚔️ Düellolarım</h1>
+        <button class="icon-btn" onclick="refreshDuels()">🔄</button>
+    </div>
+
+    <div class="mobile-container" style="padding-top: 1rem;">
+        <!-- Stats Summary -->
+        <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem;">
+            <div class="stat-box">
+                <div class="stat-value" style="color: var(--primary);">24</div>
+                <div class="stat-label">Toplam</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" style="color: var(--secondary);">5</div>
+                <div class="stat-label">Aktif</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" style="color: var(--accent);">18</div>
+                <div class="stat-label">Kazanılan</div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; overflow-x: auto;">
+            <button class="btn-mobile btn-primary" style="white-space: nowrap; padding: 0.75rem 1.25rem; border-radius: 20px; font-size: 0.9rem;" onclick="filterDuels('active')">
+                ⚡ Aktif
+            </button>
+            <button class="btn-mobile btn-outline" style="white-space: nowrap; padding: 0.75rem 1.25rem; border-radius: 20px; font-size: 0.9rem;" onclick="filterDuels('completed')">
+                ✅ Tamamlanan
+            </button>
+            <button class="btn-mobile btn-outline" style="white-space: nowrap; padding: 0.75rem 1.25rem; border-radius: 20px; font-size: 0.9rem;" onclick="filterDuels('pending')">
+                ⏳ Bekleyen
+            </button>
+        </div>
+
+        <!-- Active Duels -->
+        <div>
+            <h3 style="margin: 0 0 1rem 0;">Aktif Düellolar</h3>
+
+            <div class="mobile-card" onclick="viewDuel('duel_1')" style="cursor: pointer;">
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 2.5rem;">🎯</div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <h4 style="margin: 0;">Ben Bilirim</h4>
+                            <span class="badge badge-success">Aktif</span>
+                        </div>
+                        <p style="color: var(--text-gray); margin: 0 0 0.75rem 0; font-size: 0.9rem;">
+                            vs Ayşe Yılmaz
+                        </p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-gray);">
+                                Soru 3/5 • 18 saat kaldı
+                            </div>
+                            <div style="font-weight: 600; color: var(--primary);">
+                                Senin sıran
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.05); border-radius: 8px; padding: 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                        <span>Sen: <strong style="color: var(--primary);">20</strong></span>
+                        <span>Ayşe: <strong style="color: var(--secondary);">15</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mobile-card" onclick="viewDuel('duel_2')" style="cursor: pointer;">
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 2.5rem;">⚔️</div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <h4 style="margin: 0;">Düello Ringi</h4>
+                            <span class="badge badge-success">Aktif</span>
+                        </div>
+                        <p style="color: var(--text-gray); margin: 0 0 0.75rem 0; font-size: 0.9rem;">
+                            Konu: Fenerbahçe • vs Mehmet
+                        </p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-gray);">
+                                Soru 1/5 • 5 saat kaldı
+                            </div>
+                            <div style="font-weight: 600; color: var(--accent);">
+                                Rakip cevaplıyor
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.05); border-radius: 8px; padding: 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                        <span>Sen: <strong style="color: var(--primary);">10</strong></span>
+                        <span>Mehmet: <strong style="color: var(--secondary);">10</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mobile-card" onclick="viewDuel('duel_3')" style="cursor: pointer;">
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 2.5rem;">🔍</div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <h4 style="margin: 0;">Beni Bul</h4>
+                            <span class="badge badge-warning">Devam Ediyor</span>
+                        </div>
+                        <p style="color: var(--text-gray); margin: 0 0 0.75rem 0; font-size: 0.9rem;">
+                            Kimliğini bul!
+                        </p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-gray);">
+                                İpucu 4/10 • 45 dakika kaldı
+                            </div>
+                            <div style="font-weight: 600; color: var(--primary);">
+                                Devam et
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Duels -->
+        <div style="margin-top: 2rem;">
+            <h3 style="margin: 0 0 1rem 0;">Son Tamamlananlar</h3>
+
+            <div class="mobile-card" style="border-left: 3px solid var(--secondary);">
+                <div style="display: flex; gap: 1rem;">
+                    <div style="font-size: 2rem;">🎯</div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <h4 style="margin: 0;">Ben Bilirim</h4>
+                            <span class="badge badge-success">Kazandın 🏆</span>
+                        </div>
+                        <p style="color: var(--text-gray); margin: 0 0 0.5rem 0; font-size: 0.9rem;">
+                            vs Ayşe • 2 saat önce
+                        </p>
+                        <div style="display: flex; justify-content: space-between;">
+                            <div style="font-size: 0.85rem;">
+                                Skor: <strong style="color: var(--primary);">50-40</strong>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--accent);">
+                                +50 puan
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mobile-card" style="border-left: 3px solid var(--secondary);">
+                <div style="display: flex; gap: 1rem;">
+                    <div style="font-size: 2rem;">⚔️</div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <h4 style="margin: 0;">Düello Ringi</h4>
+                            <span class="badge badge-success">Kazandın 🏆</span>
+                        </div>
+                        <p style="color: var(--text-gray); margin: 0 0 0.5rem 0; font-size: 0.9rem;">
+                            Konu: Tarih • vs Mehmet • 5 saat önce
+                        </p>
+                        <div style="display: flex; justify-content: space-between;">
+                            <div style="font-size: 0.85rem;">
+                                Skor: <strong style="color: var(--primary);">45-30</strong>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--accent);">
+                                +45 puan
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mobile-card" style="border-left: 3px solid #ff6b6b;">
+                <div style="display: flex; gap: 1rem;">
+                    <div style="font-size: 2rem;">🔍</div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                            <h4 style="margin: 0;">Beni Bul</h4>
+                            <span class="badge" style="background: #ff6b6b;">Kaybettin 😔</span>
+                        </div>
+                        <p style="color: var(--text-gray); margin: 0 0 0.5rem 0; font-size: 0.9rem;">
+                            vs Ali • 1 gün önce
+                        </p>
+                        <div style="display: flex; justify-content: space-between;">
+                            <div style="font-size: 0.85rem;">
+                                10 ipucunda bulamadın
+                            </div>
+                            <div style="font-size: 0.85rem; color: #ff6b6b;">
+                                -10 puan
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding-bottom: 6rem;"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item">
+            <div class="nav-item-icon">🏠</div>
+            <div>Ana Sayfa</div>
+        </a>
+        <a href="leaderboard-mobile.html" class="nav-item">
+            <div class="nav-item-icon">🏆</div>
+            <div>Liderlik</div>
+        </a>
+        <a href="my-duels.html" class="nav-item active">
+            <div class="nav-item-icon">⚔️</div>
+            <div>Düellolarım</div>
+        </a>
+        <a href="profile-mobile.html" class="nav-item">
+            <div class="nav-item-icon">👤</div>
+            <div>Profil</div>
+        </a>
+    </nav>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script>
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function refreshDuels() {
+            alert('Düellolar güncellendi! 🔄');
+        }
+
+        function filterDuels(type) {
+            const filters = {
+                'active': 'Aktif',
+                'completed': 'Tamamlanan',
+                'pending': 'Bekleyen'
+            };
+            alert(filters[type] + ' düellolar gösteriliyor!');
+        }
+
+        function viewDuel(duelId) {
+            alert('Düello detayı: ' + duelId);
+            // window.location.href = `duel-detail.html?id=${duelId}`;
+        }
+    </script>
+</body>
+</html>
