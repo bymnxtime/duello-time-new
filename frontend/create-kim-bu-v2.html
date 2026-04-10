@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Kim Bu - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>🔍 Kim Bu</h1>
+        <button class="icon-btn" onclick="showHelp()">?</button>
+    </div>
+
+    <div class="mobile-container">
+        <!-- Hero Card -->
+        <div class="mobile-card" style="background: linear-gradient(135deg, #FA8BFF, #2BD2FF); margin-top: 1rem; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🔍</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Kim Bu?</h2>
+            <p style="opacity: 0.9; margin: 0;">10 ipucu ile kim olduğunu bul!</p>
+        </div>
+
+        <!-- Kim Bu Oluşturma Ekranı -->
+        <div id="createMode" class="mobile-card">
+            <h3>🔍 Kim Olduğunu Bul</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                Kişi adını yaz, arkadaşların 10 ipucuyla bulsun!
+            </p>
+
+            <!-- Kişi Adı -->
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Kişi Adı</label>
+                <input type="text" class="input-mobile" id="personName" placeholder="Ör: Lionel Messi, Ahmet, Ayşe...">
+            </div>
+
+            <!-- Toggle: Genel vs Özel -->
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; margin-bottom: 0.75rem; font-size: 0.9rem;">Bu kişi kimdir?</label>
+                <div style="display: flex; gap: 0.5rem; background: var(--dark); padding: 0.25rem; border-radius: 12px;">
+                    <button id="toggleGenel" class="toggle-btn active" onclick="toggleMode('genel')" style="flex: 1; padding: 0.75rem; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: 600; cursor: pointer; transition: all 0.3s;">
+                        🌟 Genel (Ünlü)
+                    </button>
+                    <button id="toggleOzel" class="toggle-btn" onclick="toggleMode('ozel')" style="flex: 1; padding: 0.75rem; border: none; border-radius: 10px; background: transparent; color: var(--text-gray); font-weight: 600; cursor: pointer; transition: all 0.3s;">
+                        💝 Özel (Beni Bul)
+                    </button>
+                </div>
+            </div>
+
+            <!-- GENEL MOD İÇERİĞİ -->
+            <div id="genelContent">
+                <div style="padding: 1rem; background: rgba(102, 126, 234, 0.1); border-left: 3px solid var(--primary); border-radius: 8px; margin-bottom: 1rem;">
+                    <p style="font-size: 0.9rem; margin: 0;">
+                        <strong>Genel Mod:</strong> Ünlü bir kişi seç (sporcu, aktör, siyasetçi). AI 10 ipucu üretecek, arkadaşların kim olduğunu tahmin edecek.
+                    </p>
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Kategori</label>
+                    <select class="input-mobile" id="genelCategory">
+                        <option value="">Seç...</option>
+                        <option value="sporcu">⚽ Sporcu</option>
+                        <option value="siyasetçi">🏛️ Siyasetçi</option>
+                        <option value="aktör">🎬 Aktör/Aktris</option>
+                        <option value="sanatçı">🎵 Sanatçı</option>
+                        <option value="tarih">📜 Tarihî Şahsiyet</option>
+                        <option value="bilim">🧪 Bilim İnsanı</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+                    <span class="badge badge-secondary" onclick="setQuickPerson('Lionel Messi', 'sporcu')">⚽ Messi</span>
+                    <span class="badge badge-secondary" onclick="setQuickPerson('Kemal Atatürk', 'tarih')">🇹🇷 Atatürk</span>
+                    <span class="badge badge-secondary" onclick="setQuickPerson('Tarkan', 'sanatçı')">🎵 Tarkan</span>
+                    <span class="badge badge-secondary" onclick="setQuickPerson('Einstein', 'bilim')">🧪 Einstein</span>
+                </div>
+
+                <button class="btn-mobile btn-primary" onclick="createGenelGame()" style="width: 100%;">
+                    🔗 Oyunu Oluştur ve Paylaş
+                </button>
+            </div>
+
+            <!-- ÖZEL MOD İÇERİĞİ (Tanıdık Kişi) -->
+            <div id="ozelContent" style="display: none;">
+                <div style="padding: 1rem; background: rgba(250, 139, 255, 0.1); border-left: 3px solid #FA8BFF; border-radius: 8px; margin-bottom: 1rem;">
+                    <p style="font-size: 0.9rem; margin: 0;">
+                        <strong>Özel Mod:</strong> Tanıdığın birini yaz (arkadaş, aile, iş arkadaşı). AI + senin ipuçlarınla 10 ipucu oluştur. Arkadaşların kim olduğunu bulsun!
+                    </p>
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Bu kişiyi nereden tanıyorsun?</label>
+                    <select class="input-mobile" id="ozelCategory">
+                        <option value="">AI otomatik belirlesin...</option>
+                        <option value="aile">👨‍👩‍👧 Aile</option>
+                        <option value="arkadaş">👫 Arkadaş Çevresi</option>
+                        <option value="okul">🎓 Okul/Üniversite</option>
+                        <option value="iş">💼 İş Arkadaşı</option>
+                        <option value="komşu">🏘️ Komşu</option>
+                    </select>
+                </div>
+
+                <button class="btn-mobile btn-outline" onclick="generateOzelClues()" style="width: 100%; margin-bottom: 1rem;">
+                    ✨ AI İpuçlarını Üret
+                </button>
+
+                <div id="ozelCluesSection" style="display: none;">
+                    <h4 style="font-size: 0.95rem; margin: 1rem 0 0.5rem 0;">📝 İpuçları (10 Tane)</h4>
+
+                    <!-- AI Önerileri -->
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem;">🤖 AI Önerileri (6 ipucu)</div>
+                        <div id="aiSuggestions" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <!-- AI ipuçları buraya gelecek -->
+                        </div>
+                    </div>
+
+                    <!-- Özel İpuçları -->
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.5rem;">✏️ Senin Özel İpuçların (4 ipucu)</div>
+
+                        <input type="text" class="input-mobile" id="clue1" placeholder='Aramızda ona "..." deriz' style="margin-bottom: 0.5rem;">
+                        <input type="text" class="input-mobile" id="clue2" placeholder="O fanatik ... takımlı" style="margin-bottom: 0.5rem;">
+                        <input type="text" class="input-mobile" id="clue3" placeholder="... çok sever (kahve, güneşli hava, drama)" style="margin-bottom: 0.5rem;">
+                        <input type="text" class="input-mobile" id="clue4" placeholder="Özel özelliği (her zaman geç kalır, çok güler)" style="margin-bottom: 0.5rem;">
+                    </div>
+
+                    <button class="btn-mobile btn-primary" onclick="createOzelGame()" style="width: 100%;">
+                        🔗 Oyunu Oluştur ve Paylaş
+                    </button>
+                </div>
+            </div>
+        </div>
+
+            <!-- İpuçları Bölümü -->
+            <div class="mobile-card">
+                <h3>📝 İpuçları (10 Tane)</h3>
+                <p style="color: var(--text-gray); font-size: 0.85rem; margin-bottom: 1rem;">
+                    AI sana önerilerde bulunacak, sen de özel ipuçları ekleyebilirsin!
+                </p>
+
+                <button class="btn-mobile btn-outline" onclick="generateOzelClues()" style="width: 100%; margin-bottom: 1rem;">
+                    ✨ AI İpuçlarını Üret
+                </button>
+
+                <div id="cluesContainer" style="display: none;">
+                    <!-- Hazır İpuçları -->
+                    <div style="margin-bottom: 1rem;">
+                        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;">🤖 AI Önerileri</h4>
+                        <div id="aiClues" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <!-- AI generated clues will appear here -->
+                        </div>
+                    </div>
+
+                    <!-- Özel İpuçları -->
+                    <div style="margin-bottom: 1rem;">
+                        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;">✏️ Özel İpuçların</h4>
+
+                        <div style="margin-bottom: 0.75rem;">
+                            <label style="font-size: 0.85rem; opacity: 0.9;">Aramızda ona böyle deriz:</label>
+                            <input type="text" class="input-mobile" id="clue_nickname" placeholder="Ör: Deli, Profesör, Boss...">
+                        </div>
+
+                        <div style="margin-bottom: 0.75rem;">
+                            <label style="font-size: 0.85rem; opacity: 0.9;">O fanatik ... takımlı:</label>
+                            <input type="text" class="input-mobile" id="clue_team" placeholder="Ör: Fenerbahçe, Galatasaray...">
+                        </div>
+
+                        <div style="margin-bottom: 0.75rem;">
+                            <label style="font-size: 0.85rem; opacity: 0.9;">Sevdiği şey:</label>
+                            <input type="text" class="input-mobile" id="clue_likes" placeholder="Ör: Kahve, Güneşli hava, Drama...">
+                        </div>
+
+                        <div style="margin-bottom: 0.75rem;">
+                            <label style="font-size: 0.85rem; opacity: 0.9;">Özel özelliği:</label>
+                            <input type="text" class="input-mobile" id="clue_special" placeholder="Ör: Her zaman geç kalır, Çok güler...">
+                        </div>
+                    </div>
+
+                    <button class="btn-mobile btn-primary" onclick="createOzelGame()" style="width: 100%;">
+                        🔗 Oyunu Oluştur ve Paylaş
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🔍</div>
+                <h2>Davet Linki Hazır!</h2>
+                <p style="color: var(--text-gray);" id="shareDescription">
+                    10 ipucuyla kim olduğunu bul!
+                </p>
+            </div>
+
+            <div class="link-share-card">
+                <h3>📤 Paylaş</h3>
+                <div class="link-input-container">
+                    <input type="text" class="link-input" id="shareLinkInput" readonly>
+                    <button class="copy-btn" onclick="copyLink()">Kopyala</button>
+                </div>
+
+                <div class="share-buttons">
+                    <button class="share-btn" onclick="shareWhatsApp()">📱 WhatsApp</button>
+                    <button class="share-btn" onclick="shareInstagram()">📸 Instagram</button>
+                    <button class="share-btn" onclick="shareTwitter()">🐦 Twitter</button>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()">Ana Sayfaya Dön</button>
+        </div>
+    </div>
+
+    <script src="js/linkSystem.js"></script>
+    <script>
+        let currentMode = 'genel'; // Default
+        let shareLink = '';
+
+        // Check login
+        window.addEventListener('DOMContentLoaded', () => {
+            const userData = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!userData.username || userData.isGuest) {
+                alert('Kim Bu oluşturmak için giriş yapmalısın! 🔒');
+                localStorage.setItem('returnUrl', window.location.href);
+                window.location.href = 'login.html';
+            }
+        });
+
+        function toggleMode(mode) {
+            currentMode = mode;
+
+            // Toggle buttons
+            document.getElementById('toggleGenel').classList.toggle('active', mode === 'genel');
+            document.getElementById('toggleOzel').classList.toggle('active', mode === 'ozel');
+
+            // Toggle active styles
+            if (mode === 'genel') {
+                document.getElementById('toggleGenel').style.background = 'var(--primary)';
+                document.getElementById('toggleGenel').style.color = 'white';
+                document.getElementById('toggleOzel').style.background = 'transparent';
+                document.getElementById('toggleOzel').style.color = 'var(--text-gray)';
+
+                document.getElementById('genelContent').style.display = 'block';
+                document.getElementById('ozelContent').style.display = 'none';
+            } else {
+                document.getElementById('toggleOzel').style.background = '#FA8BFF';
+                document.getElementById('toggleOzel').style.color = 'white';
+                document.getElementById('toggleGenel').style.background = 'transparent';
+                document.getElementById('toggleGenel').style.color = 'var(--text-gray)';
+
+                document.getElementById('genelContent').style.display = 'none';
+                document.getElementById('ozelContent').style.display = 'block';
+            }
+        }
+
+        function setQuickPerson(name, category) {
+            document.getElementById('personName').value = name;
+            document.getElementById('genelCategory').value = category;
+        }
+
+        async function createGenelGame() {
+            const personName = document.getElementById('personName').value.trim();
+            const category = document.getElementById('genelCategory').value;
+
+            if (!personName) {
+                alert('Lütfen kişi adı girin!');
+                return;
+            }
+
+            showLoading('Oyun oluşturuluyor...');
+
+            try {
+                const userData = JSON.parse(localStorage.getItem('user') || '{}');
+                const userId = localStorage.getItem('userId') || userData.id;
+
+                if (!userId) {
+                    alert('Giriş yapmalısınız!');
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                // Kullanıcıyı database'e ekle
+                await supabase.from('users').upsert({
+                    id: userId,
+                    username: userData.username,
+                    email: userData.email,
+                    level: userData.level || 1,
+                    points: userData.points || 0
+                }, { onConflict: 'id' });
+
+                const backend = new DuelloBackend();
+
+                // 10 ipucu için placeholder - AI'dan gelecek
+                const clues = [
+                    `Kategori: ${category || 'Genel'}`,
+                    'İpucu 2: ...',
+                    'İpucu 3: ...',
+                    'İpucu 4: ...',
+                    'İpucu 5: ...',
+                    'İpucu 6: ...',
+                    'İpucu 7: ...',
+                    'İpucu 8: ...',
+                    'İpucu 9: ...',
+                    'İpucu 10: ...'
+                ];
+
+                const gameId = await backend.createGame('kim-bu', userId, {
+                    mode: 'genel',
+                    personName: personName,
+                    category: category,
+                    clues: clues,
+                    currentClue: 0,
+                    creator: userData.username
+                });
+
+                await backend.addPlayer(gameId, userId, userData.username);
+
+                hideLoading();
+
+                // Share link
+                const baseUrl = window.location.origin + window.location.pathname.replace('create-kim-bu-v2.html', '');
+                shareLink = `${baseUrl}play-kim-bu.html?duel=${gameId}`;
+                document.getElementById('shareLinkInput').value = shareLink;
+                document.getElementById('shareDescription').textContent = `${personName} kim? 10 ipucuyla bul!`;
+                document.getElementById('shareModal').classList.add('active');
+
+            } catch (error) {
+                console.error('Error:', error);
+                hideLoading();
+                alert('Hata: ' + error.message);
+            }
+        }
+
+        async function generateOzelClues() {
+            const personName = document.getElementById('personName').value.trim();
+            const category = document.getElementById('ozelCategory').value;
+
+            if (!personName) {
+                alert('Önce kişi adını girin!');
+                return;
+            }
+
+            showLoading('AI ipuçları üretiliyor...');
+
+            // AI ipuçları (simüle edilmiş - gerçek AI entegrasyonu eklenecek)
+            setTimeout(() => {
+                const aiSuggestionsContainer = document.getElementById('aiSuggestions');
+                const categoryText = category || 'Tanıdık biri';
+
+                const suggestedClues = [
+                    `${categoryText} grubundan`,
+                    'Yaklaşık yaşı: ...',
+                    'Fiziksel özellik: ...',
+                    'En bilinen özelliği: ...',
+                    'Hobisi: ...',
+                    'Mesleği/İşi: ...'
+                ];
+
+                aiSuggestionsContainer.innerHTML = suggestedClues.map((clue, index) => `
+                    <div style="padding: 0.75rem; background: var(--dark); border-radius: 10px; font-size: 0.9rem;">
+                        ${index + 1}. ${clue}
+                    </div>
+                `).join('');
+
+                document.getElementById('ozelCluesSection').style.display = 'block';
+                hideLoading();
+            }, 2000);
+        }
+
+        async function createOzelGame() {
+            const personName = document.getElementById('personName').value.trim();
+            const category = document.getElementById('ozelCategory').value;
+            const clue1 = document.getElementById('clue1').value.trim();
+            const clue2 = document.getElementById('clue2').value.trim();
+            const clue3 = document.getElementById('clue3').value.trim();
+            const clue4 = document.getElementById('clue4').value.trim();
+
+            if (!personName) {
+                alert('Kişi adını girin!');
+                return;
+            }
+
+            showLoading('Oyun oluşturuluyor...');
+
+            try {
+                const userData = JSON.parse(localStorage.getItem('user') || '{}');
+                const userId = localStorage.getItem('userId') || userData.id;
+
+                // Kullanıcıyı database'e ekle
+                await supabase.from('users').upsert({
+                    id: userId,
+                    username: userData.username,
+                    email: userData.email,
+                    level: userData.level || 1,
+                    points: userData.points || 0
+                }, { onConflict: 'id' });
+
+                const backend = new DuelloBackend();
+
+                // 10 ipucu oluştur (6 AI + 4 özel)
+                const clues = [
+                    category ? `${category} grubundan` : 'Tanıdığım biri',
+                    'Yaklaşık yaşı: ... (AI)',
+                    'Fiziksel özellik: ... (AI)',
+                    'En bilinen özelliği: ... (AI)',
+                    'Hobisi: ... (AI)',
+                    'Mesleği: ... (AI)',
+                    clue1 || 'Aramızda ona ... deriz',
+                    clue2 || 'Fanatik ... takımlı',
+                    clue3 || '... çok sever',
+                    clue4 || 'Özel özelliği: ...'
+                ];
+
+                const gameId = await backend.createGame('kim-bu', userId, {
+                    mode: 'ozel',
+                    personName: personName,
+                    category: category,
+                    clues: clues,
+                    currentClue: 0,
+                    creator: userData.username
+                });
+
+                await backend.addPlayer(gameId, userId, userData.username);
+
+                hideLoading();
+
+                // Share link
+                const baseUrl = window.location.origin + window.location.pathname.replace('create-kim-bu-v2.html', '');
+                shareLink = `${baseUrl}play-kim-bu.html?duel=${gameId}`;
+                document.getElementById('shareLinkInput').value = shareLink;
+                document.getElementById('shareDescription').textContent = 'Kim olduğunu 10 ipucuyla bul!';
+                document.getElementById('shareModal').classList.add('active');
+
+            } catch (error) {
+                console.error('Error:', error);
+                hideLoading();
+                alert('Hata: ' + error.message);
+            }
+        }
+
+        function copyLink() {
+            const input = document.getElementById('shareLinkInput');
+            input.select();
+            document.execCommand('copy');
+            alert('Link kopyalandı!');
+        }
+
+        function shareWhatsApp() {
+            window.open(`https://wa.me/?text=${encodeURIComponent('🔍 Kim Bu oyununa katıl! ' + shareLink)}`, '_blank');
+        }
+
+        function shareInstagram() {
+            alert('Instagram\'da paylaşmak için linki kopyalayın ve story\'nize ekleyin!');
+        }
+
+        function shareTwitter() {
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent('🔍 Kim Bu? ' + shareLink)}`, '_blank');
+        }
+
+        function goBack() {
+            if (currentMode) {
+                currentMode = '';
+                document.getElementById('genelMode').style.display = 'none';
+                document.getElementById('ozelMode').style.display = 'none';
+                document.getElementById('modeSelection').style.display = 'block';
+            } else {
+                window.location.href = 'home.html';
+            }
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function showHelp() {
+            alert('Kim Bu Oyunu:\n\n🌟 Genel: Ünlü kişiler için\n💝 Özel: Tanıdığın kişiler için\n\n10 ipucu ile kim olduğunu tahmin et!\nHer ipucu 100 puan değerinde.');
+        }
+
+        function showLoading(msg) {
+            const div = document.createElement('div');
+            div.id = 'loadingOverlay';
+            div.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);display:flex;align-items:center;justify-content:center;z-index:9999;';
+            div.innerHTML = `<div style="text-align:center;"><div class="spinner"></div><p style="color:white;margin-top:1rem;">${msg}</p></div>`;
+            document.body.appendChild(div);
+        }
+
+        function hideLoading() {
+            const el = document.getElementById('loadingOverlay');
+            if (el) el.remove();
+        }
+    </script>
+
+    <style>
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .badge { cursor: pointer; }
+        .badge:hover { opacity: 0.8; }
+    </style>
+</body>
+</html>
