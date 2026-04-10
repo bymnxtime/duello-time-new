@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Kim Bu - Oyun</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1 id="gameTitle">🤔 Kim Bu</h1>
+        <div id="timer" class="badge badge-warning" style="font-size: 1.1rem; padding: 0.5rem 1rem;">10</div>
+    </div>
+
+    <div class="mobile-container" style="padding-top: 1rem;">
+        <!-- Progress -->
+        <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span style="color: var(--text-gray); font-size: 0.9rem;">Soru <span id="currentQ">1</span>/5</span>
+                <span style="color: var(--text-gray); font-size: 0.9rem;">Puan: <strong id="score">0</strong></span>
+            </div>
+            <div style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 10px; overflow: hidden;">
+                <div id="progressBar" style="background: linear-gradient(90deg, var(--primary), var(--secondary)); height: 100%; width: 20%; transition: width 0.3s;"></div>
+            </div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="mobile-card" style="background: linear-gradient(135deg, #FA8BFF, #2BD2FF); min-height: 200px; display: flex; flex-direction: column; justify-content: center;">
+            <h2 id="question" style="margin: 0; font-size: 1.3rem; text-align: center; line-height: 1.5;">
+                Soru yükleniyor...
+            </h2>
+        </div>
+
+        <!-- Options -->
+        <div id="optionsContainer" style="margin-top: 1.5rem;">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Hint -->
+        <div id="hintContainer" style="margin-top: 1rem; display: none;">
+            <div class="mobile-card" style="background: rgba(255, 193, 7, 0.2); border: 2px solid var(--warning);">
+                <p style="margin: 0; font-size: 0.9rem;">
+                    💡 <strong>İpucu:</strong> <span id="hint"></span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="resultModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px; text-align: center;">
+            <div style="font-size: 5rem; margin-bottom: 1rem;" id="resultEmoji">🎉</div>
+            <h2 id="resultTitle">Tebrikler!</h2>
+            <p id="resultMessage" style="color: var(--text-gray); margin: 1rem 0;"></p>
+
+            <div class="mobile-card" style="margin: 1.5rem 0;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center;">
+                    <div>
+                        <div style="font-size: 2rem; color: var(--primary);" id="finalScore">0</div>
+                        <div style="color: var(--text-gray); font-size: 0.9rem;">Toplam Puan</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; color: var(--secondary);" id="correctAnswers">0</div>
+                        <div style="color: var(--text-gray); font-size: 0.9rem;">Doğru Cevap</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()" style="width: 100%; margin-bottom: 0.5rem;">
+                Ana Sayfaya Dön
+            </button>
+            <button class="btn-mobile btn-outline" onclick="playAgain()" style="width: 100%;">
+                Tekrar Oyna
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let gameData = null;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let timeLeft = 10;
+        let timerInterval = null;
+
+        // Load game data
+        window.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const gameId = urlParams.get('duel');
+
+            if (!gameId) {
+                alert('Oyun bulunamadı!');
+                window.location.href = 'home.html';
+                return;
+            }
+
+            try {
+                const backend = new DuelloBackend();
+                const game = await backend.getGame(gameId);
+
+                if (!game) {
+                    alert('Oyun bulunamadı!');
+                    window.location.href = 'home.html';
+                    return;
+                }
+
+                gameData = game;
+                document.getElementById('gameTitle').textContent = `🤔 Kim Bu: ${game.settings.personName}`;
+
+                loadQuestion();
+
+            } catch (error) {
+                console.error('Error loading game:', error);
+                alert('Oyun yüklenirken hata oluştu!');
+                window.location.href = 'home.html';
+            }
+        });
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= gameData.settings.questions.length) {
+                showResults();
+                return;
+            }
+
+            const question = gameData.settings.questions[currentQuestionIndex];
+
+            // Update UI
+            document.getElementById('currentQ').textContent = currentQuestionIndex + 1;
+            document.getElementById('question').textContent = question.question;
+            document.getElementById('score').textContent = score;
+
+            // Update progress bar
+            const progress = ((currentQuestionIndex + 1) / gameData.settings.questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            // Load options
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const optionBtn = document.createElement('button');
+                optionBtn.className = 'btn-mobile btn-outline';
+                optionBtn.style.cssText = 'width: 100%; margin-bottom: 0.75rem; text-align: left; padding: 1rem;';
+                optionBtn.textContent = option;
+                optionBtn.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(optionBtn);
+            });
+
+            // Start timer
+            startTimer();
+        }
+
+        function startTimer() {
+            timeLeft = 10;
+            document.getElementById('timer').textContent = timeLeft;
+
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    selectAnswer(-1); // Time's up, no answer
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selectedIndex) {
+            clearInterval(timerInterval);
+
+            const question = gameData.settings.questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === question.correctIndex;
+
+            if (isCorrect) {
+                score += 10 + timeLeft; // Base 10 + time bonus
+                correctCount++;
+            }
+
+            // Highlight correct/wrong answer
+            const options = document.querySelectorAll('#optionsContainer button');
+            options.forEach((btn, index) => {
+                btn.disabled = true;
+                if (index === question.correctIndex) {
+                    btn.style.background = 'var(--success)';
+                    btn.style.borderColor = 'var(--success)';
+                } else if (index === selectedIndex && !isCorrect) {
+                    btn.style.background = 'var(--danger)';
+                    btn.style.borderColor = 'var(--danger)';
+                }
+            });
+
+            // Show next question after delay
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 2000);
+        }
+
+        function showResults() {
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('correctAnswers').textContent = `${correctCount}/5`;
+
+            if (correctCount === 5) {
+                document.getElementById('resultEmoji').textContent = '🏆';
+                document.getElementById('resultTitle').textContent = 'Mükemmel!';
+                document.getElementById('resultMessage').textContent = 'Tüm soruları doğru bildin!';
+            } else if (correctCount >= 3) {
+                document.getElementById('resultEmoji').textContent = '🎉';
+                document.getElementById('resultTitle').textContent = 'Harika!';
+                document.getElementById('resultMessage').textContent = 'Başarılı bir performans!';
+            } else {
+                document.getElementById('resultEmoji').textContent = '😅';
+                document.getElementById('resultTitle').textContent = 'İyi Deneme!';
+                document.getElementById('resultMessage').textContent = 'Tekrar dene, daha iyisini yapabilirsin!';
+            }
+
+            document.getElementById('resultModal').classList.add('active');
+        }
+
+        function playAgain() {
+            window.location.reload();
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function goBack() {
+            if (confirm('Oyundan çıkmak istediğine emin misin?')) {
+                window.location.href = 'home.html';
+            }
+        }
+    </script>
+</body>
+</html>

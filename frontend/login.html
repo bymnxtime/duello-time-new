@@ -6,10 +6,6 @@
     <meta name="theme-color" content="#1A1A2E">
     <title>Giriş Yap - Duello Time</title>
     <link rel="stylesheet" href="css/mobile.css">
-
-    <!-- Supabase Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js"></script>
 </head>
 <body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
     <div class="mobile-container" style="max-width: 400px; padding: 2rem 1rem;">
@@ -106,17 +102,85 @@
         window.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await supabase.auth.getSession();
             if (session) {
+                // Save user data to localStorage
+                const userData = {
+                    id: session.user.id,
+                    email: session.user.email,
+                    username: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email.split('@')[0],
+                    level: 1,
+                    points: 0
+                };
+                localStorage.setItem('user', JSON.stringify(userData));
+                localStorage.setItem('userId', session.user.id);
+
                 // Already logged in, redirect to home
                 window.location.href = 'home.html';
             }
 
-            // Handle OAuth callback
+            // Handle OAuth callback - manually set session from hash
             const hashParams = new URLSearchParams(window.location.hash.substring(1));
-            if (hashParams.get('access_token')) {
+            const accessToken = hashParams.get('access_token');
+            const refreshToken = hashParams.get('refresh_token');
+
+            if (accessToken && refreshToken) {
                 showLoading();
-                setTimeout(() => {
-                    window.location.href = 'home.html';
-                }, 1000);
+
+                try {
+                    // Manually set session with tokens from OAuth callback
+                    const { data, error } = await supabase.auth.setSession({
+                        access_token: accessToken,
+                        refresh_token: refreshToken
+                    });
+
+                    if (error) {
+                        console.error('Error setting session:', error);
+                        hideLoading();
+                        alert('Giriş yapılırken hata oluştu: ' + error.message);
+                        return;
+                    }
+
+                    if (data.session) {
+                        // Save user data to localStorage
+                        const userData = {
+                            id: data.session.user.id,
+                            email: data.session.user.email,
+                            username: data.session.user.user_metadata?.full_name || data.session.user.user_metadata?.name || data.session.user.email.split('@')[0],
+                            level: 1,
+                            points: 0
+                        };
+                        localStorage.setItem('user', JSON.stringify(userData));
+                        localStorage.setItem('userId', data.session.user.id);
+
+                        // Insert user into database (upsert to avoid duplicates)
+                        try {
+                            const { error: dbError } = await supabase
+                                .from('users')
+                                .upsert({
+                                    id: userData.id,
+                                    username: userData.username,
+                                    email: userData.email,
+                                    level: userData.level,
+                                    points: userData.points
+                                }, {
+                                    onConflict: 'id'
+                                });
+
+                            if (dbError) {
+                                console.error('Error creating user in database:', dbError);
+                                // Continue anyway - user can still use the app
+                            }
+                        } catch (err) {
+                            console.error('Database insert error:', err);
+                        }
+
+                        // Clear hash and redirect
+                        window.location.href = 'home.html';
+                    }
+                } catch (err) {
+                    console.error('OAuth callback error:', err);
+                    hideLoading();
+                    alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+                }
             }
         });
 
@@ -249,5 +313,9 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.2);
         }
     </style>
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
 </body>
 </html>

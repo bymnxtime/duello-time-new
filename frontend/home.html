@@ -223,6 +223,15 @@
                 </div>
                 <span style="font-size: 1.5rem;">→</span>
             </div>
+
+            <div class="mode-card" style="background: linear-gradient(135deg, #FA8BFF, #2BD2FF);" onclick="createDuel('kim-bu')">
+                <div class="mode-icon" style="background: rgba(255,255,255,0.2);">🤔</div>
+                <div class="mode-info">
+                    <h3>Kim Bu</h3>
+                    <p>AI ile üretilen sorularla tahmin oyunu!</p>
+                </div>
+                <span style="font-size: 1.5rem;">→</span>
+            </div>
         </div>
 
         <!-- Active Duels -->
@@ -311,13 +320,64 @@
     <!-- Scripts -->
     <script src="js/linkSystem.js"></script>
     <script>
-        // User data
-        const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser", "level": 12, "points": 845}');
+        // Check Supabase session and load user data
+        let userData = null;
 
-        // Update UI
-        document.getElementById('userName').textContent = userData.username;
-        document.getElementById('userLevel').textContent = userData.level || 12;
-        document.getElementById('userPoints').textContent = userData.points || 845;
+        async function loadUserData() {
+            // First, check if there's an active Supabase session
+            const { data: { session } } = await supabase.auth.getSession();
+
+            if (session) {
+                // User is authenticated with Supabase
+                userData = {
+                    id: session.user.id,
+                    email: session.user.email,
+                    username: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email.split('@')[0],
+                    level: 1,
+                    points: 0
+                };
+                // Save to localStorage for future use
+                localStorage.setItem('user', JSON.stringify(userData));
+                localStorage.setItem('userId', session.user.id);
+
+                // CRITICAL: Ensure user exists in database
+                try {
+                    await supabase.from('users').upsert({
+                        id: userData.id,
+                        username: userData.username,
+                        email: userData.email,
+                        level: userData.level,
+                        points: userData.points
+                    }, { onConflict: 'id' });
+                } catch (dbError) {
+                    console.error('Failed to sync user to database:', dbError);
+                }
+            } else {
+                // No Supabase session, check localStorage
+                userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser", "level": 12, "points": 845, "isGuest": true}');
+            }
+
+            // Update UI
+            document.getElementById('userName').textContent = userData.username;
+            document.getElementById('userLevel').textContent = userData.level !== undefined ? userData.level : 12;
+            document.getElementById('userPoints').textContent = userData.points !== undefined ? userData.points : 845;
+            document.getElementById('menuUserName').textContent = userData.username;
+            document.getElementById('menuUserLevel').textContent = userData.level !== undefined ? userData.level : 12;
+            document.getElementById('menuUserPoints').textContent = userData.points !== undefined ? userData.points : 845;
+        }
+
+        // Load user data on page load and wait for it
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadUserData();
+        });
+
+        // Also run immediately in case DOMContentLoaded already fired
+        if (document.readyState === 'loading') {
+            // Still loading, event will fire
+        } else {
+            // Already loaded, run now
+            loadUserData();
+        }
 
         function createDuel(mode) {
             // Mode'a göre yönlendir
@@ -326,7 +386,8 @@
                 'duello-ringi': 'create-duello-ringi.html',
                 'zirve-yarisi': 'play-zirve.html',
                 'duello-date': 'create-duello-date.html',
-                'beni-bul': 'create-beni-bul.html'
+                'beni-bul': 'create-beni-bul.html',
+                'kim-bu': 'create-kim-bu.html'
             };
 
             window.location.href = routes[mode] || 'create.html';
@@ -391,12 +452,27 @@
             alert('Duello Time Yardım\n\n🎯 Ben Bilirim: Arkadaşını ne kadar iyi biliyorsun?\n⚔️ Düello Ringi: Anahtar kelime ile düello\n🏆 Zirve Yarışı: Liderlik tablosunda yüksel\n💘 Duello Date: Sana uygun kişileri bul\n🔍 Beni Bul: 10 ipucuyla kim olduğunu bul');
         }
 
-        function logout() {
+        async function logout() {
             if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
-                localStorage.removeItem('user');
-                localStorage.removeItem('userId');
-                closeMenu();
-                window.location.href = 'index.html';
+                try {
+                    // Clear Supabase session
+                    await supabase.auth.signOut();
+
+                    // Clear localStorage
+                    localStorage.removeItem('user');
+                    localStorage.removeItem('userId');
+                    localStorage.clear(); // Clear everything for clean logout
+
+                    closeMenu();
+
+                    // Redirect to login page
+                    window.location.href = 'login.html';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    // Clear localStorage anyway
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                }
             }
         }
 

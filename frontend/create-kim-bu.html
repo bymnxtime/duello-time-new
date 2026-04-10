@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1A1A2E">
+    <title>Kim Bu - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <div class="mobile-header">
+        <button class="icon-btn" onclick="goBack()">←</button>
+        <h1>🤔 Kim Bu</h1>
+        <button class="icon-btn" onclick="showHelp()">?</button>
+    </div>
+
+    <div class="mobile-container">
+        <!-- Hero Card -->
+        <div class="mobile-card" style="background: linear-gradient(135deg, #FA8BFF, #2BD2FF); margin-top: 1rem; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🤔</div>
+            <h2 style="margin: 0 0 0.5rem 0;">Kim Bu</h2>
+            <p style="opacity: 0.9; margin: 0;">AI ile otomatik soru üretimi! Kişiyi tanımla, AI 5 soru üretsin.</p>
+        </div>
+
+        <!-- Kişi Bilgisi -->
+        <div class="mobile-card">
+            <h3>Kişiyi Tanımla</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                AI'ın soru üretmesi için kişi hakkında bilgi ver:
+            </p>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-gray);">İsim</label>
+                <input
+                    type="text"
+                    class="input-mobile"
+                    id="personName"
+                    placeholder="Ör: Atatürk, Einstein, Messi..."
+                    style="width: 100%;"
+                >
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-gray);">Kategori (Opsiyonel)</label>
+                <select class="input-mobile" id="category" style="width: 100%;">
+                    <option value="">Seç...</option>
+                    <option value="tarih">Tarih</option>
+                    <option value="spor">Spor</option>
+                    <option value="müzik">Müzik</option>
+                    <option value="bilim">Bilim</option>
+                    <option value="sinema">Sinema</option>
+                    <option value="siyaset">Siyaset</option>
+                </select>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;">
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectPerson('Atatürk', 'tarih')">🇹🇷 Atatürk</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectPerson('Messi', 'spor')">⚽ Messi</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectPerson('Einstein', 'bilim')">🧪 Einstein</span>
+                <span class="badge badge-secondary" style="cursor: pointer;" onclick="selectPerson('Tarkan', 'müzik')">🎵 Tarkan</span>
+            </div>
+        </div>
+
+        <!-- Rakip Seç -->
+        <div class="mobile-card">
+            <h3>Rakip Seç</h3>
+            <p style="color: var(--text-gray); font-size: 0.9rem; margin-bottom: 1rem;">
+                Kiminle düelloya girmek istersin?
+            </p>
+
+            <div style="text-align: center; margin: 1.5rem 0;">
+                <button class="btn-mobile btn-primary" onclick="createGameWithLink()" style="width: 100%;">
+                    🔗 Link ile Davet Oluştur
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; border-radius: 20px;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🤔</div>
+                <h2>Davet Linki Hazır!</h2>
+                <p style="color: var(--text-gray);">
+                    <strong id="sharePersonName"></strong> hakkında AI sorular üretildi!
+                </p>
+            </div>
+
+            <div class="link-share-card">
+                <h3>📤 Paylaş</h3>
+                <p style="font-size: 0.9rem; opacity: 0.9; margin-bottom: 1rem;">
+                    AI tarafından üretilmiş 5 soru, 10 saniye/soru
+                </p>
+
+                <div class="link-input-container">
+                    <input type="text" class="link-input" id="shareLinkInput" readonly>
+                    <button class="copy-btn" onclick="copyLink()">Kopyala</button>
+                </div>
+
+                <div class="share-buttons">
+                    <button class="share-btn" onclick="shareWhatsApp()">📱 WhatsApp</button>
+                    <button class="share-btn" onclick="shareInstagram()">📸 Instagram</button>
+                    <button class="share-btn" onclick="shareTwitter()">🐦 Twitter</button>
+                </div>
+            </div>
+
+            <button class="btn-mobile btn-primary" onclick="goHome()">Ana Sayfaya Dön</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/linkSystem.js"></script>
+    <script src="js/ai-questions.js"></script>
+    <script>
+        // Check if user is logged in
+        window.addEventListener('DOMContentLoaded', () => {
+            const userData = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!userData.username || userData.isGuest) {
+                alert('Kim Bu oluşturmak için giriş yapmalısın! 🔒');
+                localStorage.setItem('returnUrl', window.location.href);
+                window.location.href = 'login.html';
+            }
+        });
+
+        let shareLink = '';
+
+        function selectPerson(name, category) {
+            document.getElementById('personName').value = name;
+            document.getElementById('category').value = category;
+        }
+
+        async function createGameWithLink() {
+            const personName = document.getElementById('personName').value.trim();
+            const category = document.getElementById('category').value;
+
+            if (!personName) {
+                alert('Lütfen kişi adı girin!');
+                return;
+            }
+
+            showLoading('AI soruları üretiliyor...');
+
+            try {
+                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser"}');
+
+                // Generate questions using AI
+                const questions = await generateAIQuestions(personName, category);
+
+                if (!questions || questions.length === 0) {
+                    hideLoading();
+                    alert('AI sorular üretemedi. Lütfen tekrar deneyin.');
+                    return;
+                }
+
+                const backend = new DuelloBackend();
+
+                // Create game in database
+                const gameId = await backend.createGame('kim-bu', userData.username, {
+                    personName: personName,
+                    category: category || 'genel',
+                    creator: userData.username,
+                    questionCount: 5,
+                    questions: questions,
+                    currentQuestion: 0,
+                    aiGenerated: true
+                });
+
+                // Add creator as player
+                await backend.addPlayer(gameId, userData.username, userData.username);
+
+                hideLoading();
+
+                // Create share link
+                const baseUrl = window.location.origin + window.location.pathname.replace('create-kim-bu.html', '');
+                shareLink = `${baseUrl}play-kim-bu.html?duel=${gameId}`;
+                document.getElementById('shareLinkInput').value = shareLink;
+                document.getElementById('sharePersonName').textContent = personName;
+                document.getElementById('shareModal').classList.add('active');
+
+            } catch (error) {
+                console.error('Error creating game:', error);
+                hideLoading();
+                alert('Oyun oluştururken hata oluştu: ' + error.message);
+            }
+        }
+
+        function copyLink() {
+            linkSystem.copyLink(shareLink);
+        }
+
+        function shareWhatsApp() {
+            const personName = document.getElementById('personName').value;
+            linkSystem.shareWhatsApp(shareLink, `🤔 "${personName}" hakkında Kim Bu oyununa katıl!`);
+        }
+
+        function shareInstagram() {
+            linkSystem.shareInstagram(shareLink, 'Kim Bu');
+        }
+
+        function shareTwitter() {
+            const personName = document.getElementById('personName').value;
+            linkSystem.shareTwitter(shareLink, `🤔 "${personName}" Kim Bu?`);
+        }
+
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+
+        function goBack() {
+            window.location.href = 'home.html';
+        }
+
+        function showHelp() {
+            alert('Kim Bu:\n\n1. Bir kişi adı gir (ünlü, tarih, spor vb.)\n2. AI otomatik 5 soru üretir\n3. Link ile arkadaşına gönder\n4. Kim olduğunu tahmin etmeye çalışın!\n5. En çok puan alan kazanır!');
+        }
+
+        function showLoading(message) {
+            const loading = document.createElement('div');
+            loading.id = 'loadingOverlay';
+            loading.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            loading.innerHTML = `
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 1rem; color: white;">${message}</p>
+                </div>
+            `;
+            document.body.appendChild(loading);
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loadingOverlay');
+            if (loading) loading.remove();
+        }
+    </script>
+
+    <style>
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</body>
+</html>

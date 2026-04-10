@@ -7,8 +7,12 @@
 const SUPABASE_URL = 'https://edasmobbaxtvgsefuisk.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkYXNtb2JiYXh0dmdzZWZ1aXNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NTc3NjUsImV4cCI6MjA5MTIzMzc2NX0.NKnCqQ7FVdzD_IOzfLRaCm18rdivR2bi9pfwipLOZko';
 
-// Supabase client
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Create Supabase client (destructure to avoid naming conflict)
+const { createClient } = window.supabase;
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Make it globally available as 'supabase' for compatibility
+window.supabase = supabaseClient;
 
 /**
  * Duello Time Backend Service
@@ -99,13 +103,13 @@ class DuelloBackend {
     async createUserProfile(userId, username, email) {
         const { data, error } = await this.supabase
             .from('users')
-            .insert([
+            .insert(
                 {
                     id: userId,
                     username: username,
                     email: email
                 }
-            ])
+            )
             .select()
             .single();
 
@@ -150,23 +154,21 @@ class DuelloBackend {
     async createGame(mode, creatorId, settings = {}) {
         const { data, error } = await this.supabase
             .from('games')
-            .insert([
-                {
-                    mode: mode,
-                    creator_id: creatorId,
-                    settings: settings,
-                    status: 'active'
-                }
-            ])
+            .insert({
+                mode: mode,
+                creator_id: creatorId,
+                settings: settings,
+                status: 'active'
+            })
             .select()
             .single();
 
-        if (error) throw error;
+        if (error) {
+            console.error('Game creation error:', error);
+            throw error;
+        }
 
-        // Creator'ı player olarak ekle
-        await this.addPlayer(data.id, creatorId, settings.creatorName || 'Creator', true);
-
-        return data;
+        return data.id;
     }
 
     /**
@@ -246,18 +248,19 @@ class DuelloBackend {
     async addPlayer(gameId, userId, playerName, isCreator = false) {
         const { data, error } = await this.supabase
             .from('players')
-            .insert([
-                {
-                    game_id: gameId,
-                    user_id: userId,
-                    player_name: playerName,
-                    is_creator: isCreator
-                }
-            ])
+            .insert({
+                game_id: gameId,
+                user_id: userId,
+                player_name: playerName,
+                is_creator: isCreator
+            })
             .select()
             .single();
 
-        if (error) throw error;
+        if (error) {
+            console.error('Add player error:', error);
+            throw error;
+        }
         return data;
     }
 
@@ -297,7 +300,7 @@ class DuelloBackend {
     async addQuestion(gameId, questionText, options, correctIndex, category = null) {
         const { data, error } = await this.supabase
             .from('questions')
-            .insert([
+            .insert(
                 {
                     game_id: gameId,
                     question_text: questionText,
@@ -305,7 +308,7 @@ class DuelloBackend {
                     correct_index: correctIndex,
                     category: category
                 }
-            ])
+            )
             .select()
             .single();
 
@@ -335,7 +338,7 @@ class DuelloBackend {
     async submitTurn(gameId, questionId, playerId, answer, isCorrect, timeTaken) {
         const { data, error } = await this.supabase
             .from('turns')
-            .insert([
+            .insert(
                 {
                     game_id: gameId,
                     question_id: questionId,
@@ -344,7 +347,7 @@ class DuelloBackend {
                     is_correct: isCorrect,
                     time_taken: timeTaken
                 }
-            ])
+            )
             .select()
             .single();
 
@@ -374,13 +377,13 @@ class DuelloBackend {
     async addClue(gameId, clueText, orderIndex) {
         const { data, error } = await this.supabase
             .from('clues')
-            .insert([
+            .insert(
                 {
                     game_id: gameId,
                     clue_text: clueText,
                     order_index: orderIndex
                 }
-            ])
+            )
             .select()
             .single();
 
@@ -408,14 +411,14 @@ class DuelloBackend {
     async submitAttempt(gameId, userId, guess, clueIndex) {
         const { data, error } = await this.supabase
             .from('attempts')
-            .insert([
+            .insert(
                 {
                     game_id: gameId,
                     user_id: userId,
                     guess: guess,
                     clue_index: clueIndex
                 }
-            ])
+            )
             .select()
             .single();
 
@@ -454,14 +457,14 @@ class DuelloBackend {
     async addToLeaderboard(userId, mode, score, gameId) {
         const { data, error } = await this.supabase
             .from('leaderboard')
-            .insert([
+            .insert(
                 {
                     user_id: userId,
                     mode: mode,
                     score: score,
                     game_id: gameId
                 }
-            ])
+            )
             .select()
             .single();
 

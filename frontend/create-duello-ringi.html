@@ -180,11 +180,32 @@
             showLoading('Oyun hazırlanıyor...');
 
             try {
-                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser"}');
+                const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser", "id": null}');
+                const userId = localStorage.getItem('userId') || userData.id;
+
+                if (!userId) {
+                    alert('Kullanıcı ID bulunamadı! Lütfen giriş yapın.');
+                    window.location.href = 'login.html';
+                    return;
+                }
+
                 const backend = new DuelloBackend();
 
+                // Ensure user exists in database
+                try {
+                    await supabase.from('users').upsert({
+                        id: userId,
+                        username: userData.username,
+                        email: userData.email,
+                        level: userData.level || 1,
+                        points: userData.points || 0
+                    }, { onConflict: 'id' });
+                } catch (userError) {
+                    console.error('User upsert error:', userError);
+                }
+
                 // Create game in database
-                const gameId = await backend.createGame('duello-ringi', userData.username, {
+                const gameId = await backend.createGame('duello-ringi', userId, {
                     keyword: keyword,
                     creator: userData.username,
                     opponent: opponentName,
@@ -194,9 +215,12 @@
                     turnBased: true
                 });
 
-                // Add players
-                await backend.addPlayer(gameId, userData.username, userData.username);
-                await backend.addPlayer(gameId, opponentName, opponentName);
+                // Add players (creator)
+                await backend.addPlayer(gameId, userId, userData.username);
+
+                // For opponent, use same user ID temporarily (for testing)
+                const opponentId = userId;
+                await backend.addPlayer(gameId, opponentId, opponentName);
 
                 hideLoading();
 
