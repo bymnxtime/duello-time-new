@@ -215,12 +215,8 @@
                     turnBased: true
                 });
 
-                // Add players (creator)
+                // Add players (creator only - opponent will join via link)
                 await backend.addPlayer(gameId, userId, userData.username);
-
-                // For opponent, use same user ID temporarily (for testing)
-                const opponentId = userId;
-                await backend.addPlayer(gameId, opponentId, opponentName);
 
                 hideLoading();
 

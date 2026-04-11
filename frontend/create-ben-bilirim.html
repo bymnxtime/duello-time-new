@@ -173,12 +173,8 @@
                     completedQuestions: 0
                 });
 
-                // Add players (creator)
+                // Add players (creator only - opponent will join via link)
                 await backend.addPlayer(gameId, userId, userData.username);
-
-                // For opponent, create a guest user ID (temporary solution)
-                const opponentId = userId; // Same user for testing
-                await backend.addPlayer(gameId, opponentId, friendName);
 
                 hideLoading();
 
