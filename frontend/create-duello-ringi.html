@@ -10,6 +10,7 @@
     <!-- Supabase Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
 </head>
 <body>
     <!-- Header -->
@@ -177,7 +178,7 @@
         }
 
         async function startGame(opponentName, type) {
-            showLoading('Oyun hazırlanıyor...');
+            showLoading('AI ile 5 soru üretiliyor...');
 
             try {
                 const userData = JSON.parse(localStorage.getItem('user') || '{"username": "DemoUser", "id": null}');
@@ -188,6 +189,9 @@
                     window.location.href = 'login.html';
                     return;
                 }
+
+                // GERÇEK AI İLE 5 SORU ÜRET
+                const questions = await duelloAI.generateQuestionsForKeyword(keyword, 5);
 
                 const backend = new DuelloBackend();
 
@@ -210,6 +214,7 @@
                     creator: userData.username,
                     opponent: opponentName,
                     questionCount: 5,
+                    questions: questions,
                     currentQuestion: 0,
                     currentTurn: 0,
                     turnBased: true

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/mobile.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
 </head>
 <body>
     <div class="mobile-header">
@@ -273,7 +274,7 @@
                 return;
             }
 
-            showLoading('Oyun oluşturuluyor...');
+            showLoading('AI ile 10 ipucu üretiliyor...');
 
             try {
                 const userData = JSON.parse(localStorage.getItem('user') || '{}');
@@ -285,6 +286,9 @@
                     return;
                 }
 
+                // GERÇEK AI İLE 10 İPUCU ÜRET
+                const clues = await duelloAI.generateCluesForPerson(personName, category || 'genel');
+
                 // Kullanıcıyı database'e ekle
                 await supabase.from('users').upsert({
                     id: userId,
@@ -295,20 +299,6 @@
                 }, { onConflict: 'id' });
 
                 const backend = new DuelloBackend();
-
-                // 10 ipucu için placeholder - AI'dan gelecek
-                const clues = [
-                    `Kategori: ${category || 'Genel'}`,
-                    'İpucu 2: ...',
-                    'İpucu 3: ...',
-                    'İpucu 4: ...',
-                    'İpucu 5: ...',
-                    'İpucu 6: ...',
-                    'İpucu 7: ...',
-                    'İpucu 8: ...',
-                    'İpucu 9: ...',
-                    'İpucu 10: ...'
-                ];
 
                 const gameId = await backend.createGame('kim-bu', userId, {
                     mode: 'genel',
@@ -348,29 +338,33 @@
 
             showLoading('AI ipuçları üretiliyor...');
 
-            // AI ipuçları (simüle edilmiş - gerçek AI entegrasyonu eklenecek)
-            setTimeout(() => {
+            try {
+                // GERÇEK AI İLE İPUÇLARI ÜRET
+                const aiClues = await duelloAI.generateCluesForPerson(personName, category || 'genel', {
+                    relationship: category
+                });
+
                 const aiSuggestionsContainer = document.getElementById('aiSuggestions');
-                const categoryText = category || 'Tanıdık biri';
 
-                const suggestedClues = [
-                    `${categoryText} grubundan`,
-                    'Yaklaşık yaşı: ...',
-                    'Fiziksel özellik: ...',
-                    'En bilinen özelliği: ...',
-                    'Hobisi: ...',
-                    'Mesleği/İşi: ...'
-                ];
+                // İlk 6 ipucunu göster (kullanıcı 4 tane daha ekleyecek)
+                const firstSix = aiClues.slice(0, 6);
 
-                aiSuggestionsContainer.innerHTML = suggestedClues.map((clue, index) => `
+                aiSuggestionsContainer.innerHTML = firstSix.map((clue, index) => `
                     <div style="padding: 0.75rem; background: var(--dark); border-radius: 10px; font-size: 0.9rem;">
                         ${index + 1}. ${clue}
                     </div>
                 `).join('');
 
+                // Tam listeyi sakla (oyun oluştururken kullanacağız)
+                window.generatedAIClues = firstSix;
+
                 document.getElementById('ozelCluesSection').style.display = 'block';
                 hideLoading();
-            }, 2000);
+            } catch (error) {
+                console.error('AI Error:', error);
+                hideLoading();
+                alert('AI ipuçları üretilirken hata oluştu. Tekrar deneyin!');
+            }
         }
 
         async function createOzelGame() {
@@ -383,6 +377,11 @@
 
             if (!personName) {
                 alert('Kişi adını girin!');
+                return;
+            }
+
+            if (!window.generatedAIClues || window.generatedAIClues.length === 0) {
+                alert('Önce "AI İpuçlarını Üret" butonuna basın!');
                 return;
             }
 
@@ -405,16 +404,11 @@
 
                 // 10 ipucu oluştur (6 AI + 4 özel)
                 const clues = [
-                    category ? `${category} grubundan` : 'Tanıdığım biri',
-                    'Yaklaşık yaşı: ... (AI)',
-                    'Fiziksel özellik: ... (AI)',
-                    'En bilinen özelliği: ... (AI)',
-                    'Hobisi: ... (AI)',
-                    'Mesleği: ... (AI)',
-                    clue1 || 'Aramızda ona ... deriz',
-                    clue2 || 'Fanatik ... takımlı',
-                    clue3 || '... çok sever',
-                    clue4 || 'Özel özelliği: ...'
+                    ...window.generatedAIClues,
+                    clue1 || 'Aramızda ona özel bir isim vardır',
+                    clue2 || 'Bir takımın fanatik taraftarıdır',
+                    clue3 || 'Bir şeyi çok sever',
+                    clue4 || 'Özel bir özelliği var'
                 ];
 
                 const gameId = await backend.createGame('kim-bu', userId, {

@@ -240,6 +240,11 @@
         document.getElementById('userPoints').textContent = userData.points || 845;
         document.getElementById('userRank').textContent = userData.rank || 15;
 
+        // ✅ AVATAR'I GÜNCELLE
+        const avatarName = userData.username.replace(/ /g, '+');
+        const avatarUrl = `https://ui-avatars.com/api/?name=${avatarName}&size=100&background=1A1A2E&color=fff`;
+        document.getElementById('userAvatar').src = avatarUrl;
+
         // Calculate stats
         const gamesPlayed = userData.gamesPlayed || 24;
         const gamesWon = userData.gamesWon || 18;
@@ -255,11 +260,17 @@
         }
 
         function editProfile() {
-            const newUsername = prompt('Yeni kullanıcı adı:', userData.username);
+            const newUsername = prompt('Yeni kullanıcı adı (Ad Soyad):', userData.username);
             if (newUsername && newUsername.trim()) {
                 userData.username = newUsername.trim();
                 localStorage.setItem('user', JSON.stringify(userData));
                 document.getElementById('userName').textContent = userData.username;
+
+                // ✅ AVATAR'I GÜNCELLE
+                const avatarName = userData.username.replace(/ /g, '+');
+                const avatarUrl = `https://ui-avatars.com/api/?name=${avatarName}&size=100&background=1A1A2E&color=fff`;
+                document.getElementById('userAvatar').src = avatarUrl;
+
                 alert('Profil güncellendi! ✅');
             }
         }

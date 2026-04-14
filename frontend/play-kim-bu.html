@@ -10,6 +10,8 @@
     <!-- Supabase Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
+    <script src="js/sound-manager.js"></script>
 </head>
 <body>
     <!-- Header -->
@@ -167,6 +169,11 @@
                 timeLeft--;
                 document.getElementById('timer').textContent = timeLeft;
 
+                // 🔊 SON 3 SANİYEDE TİCK SESİ
+                if (timeLeft > 0 && timeLeft <= 3) {
+                    soundManager.playTick();
+                }
+
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     selectAnswer(-1); // Time's up, no answer
@@ -179,6 +186,15 @@
 
             const question = gameData.settings.questions[currentQuestionIndex];
             const isCorrect = selectedIndex === question.correctIndex;
+
+            // 🔊 DOĞRU/YANLIŞ SESİ
+            if (selectedIndex !== -1) {
+                if (isCorrect) {
+                    soundManager.playCorrect();
+                } else {
+                    soundManager.playWrong();
+                }
+            }
 
             if (isCorrect) {
                 score += 10 + timeLeft; // Base 10 + time bonus
@@ -208,6 +224,13 @@
         function showResults() {
             document.getElementById('finalScore').textContent = score;
             document.getElementById('correctAnswers').textContent = `${correctCount}/5`;
+
+            // 🔊 ZAFER/MAĞLUBİYET SESİ
+            if (correctCount >= 3) {
+                soundManager.playVictory();
+            } else {
+                soundManager.playDefeat();
+            }
 
             if (correctCount === 5) {
                 document.getElementById('resultEmoji').textContent = '🏆';

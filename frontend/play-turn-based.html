@@ -10,6 +10,8 @@
     <!-- Supabase Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
+    <script src="js/sound-manager.js"></script>
 </head>
 <body>
     <!-- Game Screen -->
@@ -199,12 +201,12 @@
 
                 try {
                     // AI generates question dynamically
-                    const newQuestion = generateNextQuestion(currentQuestion);
+                    const newQuestion = await generateNextQuestion(currentQuestion);
 
                     // Save to database
                     await backend.addQuestion(
                         gameId,
-                        newQuestion.text,
+                        newQuestion.question || newQuestion.text,
                         newQuestion.options,
                         newQuestion.correctIndex
                     );
@@ -231,7 +233,7 @@
 
             document.getElementById('currentQ').textContent = currentQuestion + 1;
             document.getElementById('qNum').textContent = currentQuestion + 1;
-            document.getElementById('questionText').textContent = q.text;
+            document.getElementById('questionText').textContent = q.question || q.text;
 
             const progress = ((currentQuestion + 1) / 5) * 100;
             document.getElementById('progressFill').style.width = progress + '%';
@@ -240,53 +242,40 @@
             startTimer();
         }
 
-        function generateNextQuestion(questionIndex) {
+        async function generateNextQuestion(questionIndex) {
             // AI generates question based on mode
             if (duelData.mode === 'ben-bilirim') {
-                return generateBenBilirimQuestion(questionIndex);
+                return await generateBenBilirimQuestion(questionIndex);
             } else if (duelData.mode === 'duello-ringi') {
-                return generateDuelloRingiQuestion(questionIndex, duelData.keyword);
+                return await generateDuelloRingiQuestion(questionIndex, duelData.keyword);
             }
         }
 
-        function generateBenBilirimQuestion(index) {
-            const templates = [
-                { text: 'En sevdiği renk nedir?', options: ['Mavi', 'Kırmızı', 'Yeşil', 'Sarı'], correctIndex: 0 },
-                { text: 'Hafta sonu ne yapmayı sever?', options: ['Evde dinlenmek', 'Dışarıda eğlenmek', 'Spor yapmak', 'Arkadaşlarla buluşmak'], correctIndex: 1 },
-                { text: 'En sevdiği yemek türü?', options: ['İtalyan', 'Türk', 'Uzak Doğu', 'Fast Food'], correctIndex: 1 },
-                { text: 'Müzik zevki?', options: ['Pop', 'Rock', 'Rap', 'Klasik'], correctIndex: 0 },
-                { text: 'Kahve mi çay mı?', options: ['Kahve', 'Çay', 'İkisi de', 'Hiçbiri'], correctIndex: 0 }
-            ];
-            return templates[index] || templates[0];
+        async function generateBenBilirimQuestion(index) {
+            // İlk soru için AI'den 5 soru üret ve cache'le
+            if (!window.generatedPersonalQuestions) {
+                const ai = new DuelloAI();
+                const personName = duelData.personName || 'Arkadaşın';
+                const relationship = duelData.relationship || 'arkadaş';
+                window.generatedPersonalQuestions = await ai.generatePersonalQuestions(personName, relationship, 5);
+            }
+
+            // Cache'den döndür
+            return window.generatedPersonalQuestions[index] || window.generatedPersonalQuestions[0];
         }
 
-        function generateDuelloRingiQuestion(index, keyword) {
-            const questionBank = {
-                'fenerbahçe': [
-                    { text: 'Fenerbahçe kaç kez Süper Lig şampiyonu oldu?', options: ['19', '20', '28', '15'], correctIndex: 2 },
-                    { text: 'Fenerbahçe\'nin kurucusu kimdir?', options: ['Ziya Songülen', 'Nuuri Bosut', 'Ali Sami Yen', 'Mustafa Kemal'], correctIndex: 0 },
-                    { text: 'Fenerbahçe\'nin stadyumunun adı nedir?', options: ['Şükrü Saracoğlu', 'Ali Sami Yen', 'Türk Telekom', 'Vodafone Arena'], correctIndex: 0 },
-                    { text: 'Fenerbahçe hangi yıl kuruldu?', options: ['1903', '1905', '1907', '1910'], correctIndex: 2 },
-                    { text: 'Fenerbahçe\'nin renkleri nelerdir?', options: ['Sarı-Lacivert', 'Kırmızı-Beyaz', 'Siyah-Beyaz', 'Mavi-Kırmızı'], correctIndex: 0 }
-                ],
-                'tarih': [
-                    { text: 'Osmanlı İmparatorluğu hangi yılda kuruldu?', options: ['1299', '1453', '1071', '1326'], correctIndex: 0 },
-                    { text: 'İstanbul\'un fethi hangi yılda gerçekleşti?', options: ['1453', '1402', '1444', '1481'], correctIndex: 0 },
-                    { text: 'Cumhuriyet hangi tarihte ilan edildi?', options: ['29 Ekim 1923', '30 Ağustos 1922', '19 Mayıs 1919', '9 Eylül 1922'], correctIndex: 0 },
-                    { text: 'Atatürk hangi yılda doğdu?', options: ['1881', '1880', '1882', '1883'], correctIndex: 0 },
-                    { text: 'Kurtuluş Savaşı kaç yıl sürdü?', options: ['2', '3', '4', '5'], correctIndex: 2 }
-                ]
-            };
+        async function generateDuelloRingiQuestion(index, keyword) {
+            // İlk soru için AI'den 5 soru üret ve cache'le
+            if (!window.generatedQuestions || window.generatedQuestions.keyword !== keyword) {
+                const ai = new DuelloAI();
+                window.generatedQuestions = {
+                    keyword: keyword,
+                    questions: await ai.generateQuestionsForKeyword(keyword, 5)
+                };
+            }
 
-            let questions = questionBank[keyword?.toLowerCase()] || [
-                { text: `${keyword} hakkında ne biliyorsun?`, options: ['Çok', 'Az', 'Orta', 'Hiç'], correctIndex: 0 },
-                { text: `${keyword} ile ilgilenme seviyenşöyle?`, options: ['Çok', 'Orta', 'Az', 'Hiç'], correctIndex: 0 },
-                { text: `${keyword} favorin mi?`, options: ['Evet', 'Hayır', 'Kısmen', 'Fikrim yok'], correctIndex: 0 },
-                { text: `${keyword} hakkında bilgin var mı?`, options: ['Evet çok', 'Biraz', 'Çok az', 'Hiç'], correctIndex: 1 },
-                { text: `${keyword} denince ne hissediyorsun?`, options: ['Mutluluk', 'Heyecan', 'Merak', 'İlgisizlik'], correctIndex: 0 }
-            ];
-
-            return questions[index] || questions[0];
+            // Cache'den döndür
+            return window.generatedQuestions.questions[index] || window.generatedQuestions.questions[0];
         }
 
         function renderOptions(options, correctIndex) {
@@ -315,6 +304,11 @@
                 timeLeft--;
                 document.getElementById('timerText').textContent = timeLeft;
 
+                // 🔊 SON 3 SANİYEDE TİCK SESİ
+                if (timeLeft > 0 && timeLeft <= 3) {
+                    soundManager.playTick();
+                }
+
                 const offset = circumference - (timeLeft / 10) * circumference;
                 circle.style.strokeDashoffset = offset;
 
@@ -327,6 +321,15 @@
 
         async function selectAnswer(selected, correctIdx) {
             clearInterval(timer);
+
+            // 🔊 DOĞRU/YANLIŞ SESİ
+            if (selected !== -1) {
+                if (selected === correctIdx) {
+                    soundManager.playCorrect();
+                } else {
+                    soundManager.playWrong();
+                }
+            }
 
             const options = document.querySelectorAll('.answer-option');
             options.forEach((opt, idx) => {

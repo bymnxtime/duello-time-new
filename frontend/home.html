@@ -200,8 +200,8 @@
             <div class="mode-card" style="background: linear-gradient(135deg, #667eea, #764ba2);" onclick="createDuel('zirve-yarisi')">
                 <div class="mode-icon" style="background: rgba(255,255,255,0.2);">🏆</div>
                 <div class="mode-info">
-                    <h3>Zirve Yarışı</h3>
-                    <p>Liderlik tablosunda yüksel</p>
+                    <h3>🏆 Ödüllü Zirve Yarışı</h3>
+                    <p>Duello Time'da oynadıkça kazan!</p>
                 </div>
                 <span style="font-size: 1.5rem;">→</span>
             </div>
@@ -364,6 +364,12 @@
             document.getElementById('menuUserName').textContent = userData.username;
             document.getElementById('menuUserLevel').textContent = userData.level !== undefined ? userData.level : 12;
             document.getElementById('menuUserPoints').textContent = userData.points !== undefined ? userData.points : 845;
+
+            // ✅ AVATAR'LARI GÜNCELLE (Ad Soyaddan kısaltma oluştur)
+            const avatarName = userData.username.replace(/ /g, '+'); // Boşlukları + yap
+            const avatarUrl = `https://ui-avatars.com/api/?name=${avatarName}&size=60&background=1A1A2E&color=fff`;
+            document.getElementById('menuAvatar').src = avatarUrl;
+            document.getElementById('userAvatar').src = avatarUrl;
         }
 
         // Load user data on page load and wait for it
