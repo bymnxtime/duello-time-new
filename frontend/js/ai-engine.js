@@ -60,18 +60,27 @@ class DuelloAI {
     // Direkt API çağrısı (GEÇİCİ - GÜVENSİZ!)
     async generateViaDirectAPI(category) {
         try {
-            const randomId = Math.floor(Math.random() * 100000);
-            const prompt = `${category} sorusu uret. JSON formatinda:
+            const timestamp = Date.now();
+            const randomSeed = Math.floor(Math.random() * 1000000);
+            const prompt = `${category} hakkinda BENZERSIZ bir soru olustur. JSON formatinda:
 {"q":"soru metni","o":["A","B","C","D"],"c":0}
 
-Kurallar:
-- Soru kisa (max 50 karakter)
-- Secenekler kisa (max 15 karakter)
-- Ozel karakter kullanma (apostrof, tirnak, vs)
-- Basit Turkce
-- ID: ${randomId}
+ONEMLI KURALLAR:
+- Her seferinde FARKLI bir soru uret (tekrar etme!)
+- Soru kisa ve net (max 60 karakter)
+- Secenekler kisa (max 20 karakter)
+- Turkce karakterler kullanma (c->c, ş->s, ı->i, ğ->g, ü->u, ö->o)
+- Zorluk: orta seviye
+- Seed: ${randomSeed}-${timestamp}
+- Konu: ${category}
 
-SADECE JSON yaz, baska hicbir sey yazma.`;
+SADECE JSON formatinda cevap ver, baska hicbir metin ekleme.
+
+Ornek formatlar:
+{"q":"Turkiye'nin baskenti neresi?","o":["Istanbul","Ankara","Izmir","Bursa"],"c":1}
+{"q":"Dunya'nin en buyuk okyanusu?","o":["Atlas","Hint","Pasifik","Arktik"],"c":2}
+
+Simdi ${category} icin benzersiz soru uret:`;
 
             const response = await fetch(`${this.directEndpoint}?key=${this.directApiKey}`, {
             method: 'POST',
@@ -125,7 +134,7 @@ SADECE JSON yaz, baska hicbir sey yazma.`;
                         correct: parseInt(cMatch[1])  // UI 'correct' bekliyor
                     };
 
-                    console.log('✓ AI soru başarılı:', questionData.question);
+                    console.log('✅ AI SORU BAŞARILI:', questionData.question, '| Doğru:', questionData.correct);
 
                     return {
                         category: category,
