@@ -62,7 +62,12 @@ class DuelloAI {
         try {
             const timestamp = Date.now();
             const randomSeed = Math.floor(Math.random() * 1000000);
-            const prompt = `${category} hakkinda BENZERSIZ bir soru olustur. JSON formatinda:
+            const randomContext = Math.random().toString(36).substring(7);
+            const prompt = `Sen bir soru bankası AI'isın. ${category} hakkinda TAMAMEN FARKLI ve BENZERSIZ bir soru olustur.
+
+MUTLAKA FARKLI bir sor! Onceki sorulardan FARKLI olmali!
+
+JSON formatinda:
 {"q":"soru metni","o":["A","B","C","D"],"c":0}
 
 ONEMLI KURALLAR:
@@ -71,8 +76,9 @@ ONEMLI KURALLAR:
 - Secenekler kisa (max 20 karakter)
 - Turkce karakterler kullanma (c->c, ş->s, ı->i, ğ->g, ü->u, ö->o)
 - Zorluk: orta seviye
-- Seed: ${randomSeed}-${timestamp}
+- Unique ID: ${randomContext}-${randomSeed}-${timestamp}
 - Konu: ${category}
+- Bu soruda FARKLI bir aci/detay kullan
 
 SADECE JSON formatinda cevap ver, baska hicbir metin ekleme.
 

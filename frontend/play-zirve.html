@@ -178,16 +178,21 @@
             try {
                 console.log('🤖 AI sorular hazırlıyor...');
 
-                // İlk soruyu hemen fallback'ten al (hızlı başlat)
-                const firstCategory = categories[0];
-                const fallbackQ = questionBank[firstCategory][0];
+                // Kategorileri karıştır (her seferinde farklı sıra)
+                const shuffledCategories = [...categories].sort(() => Math.random() - 0.5);
+
+                // İlk soruyu RANDOM fallback'ten al (hızlı başlat)
+                const firstCategory = shuffledCategories[0];
+                const firstCategoryQuestions = questionBank[firstCategory];
+                const randomIndex = Math.floor(Math.random() * firstCategoryQuestions.length);
+                const fallbackQ = firstCategoryQuestions[randomIndex];
                 questions.push({ category: firstCategory, ...fallbackQ });
 
                 // Oyunu başlat
                 showQuestion();
 
-                // Arka planda AI ile sorular yükle
-                loadAIQuestions();
+                // Arka planda AI ile sorular yükle (karıştırılmış kategorilerle)
+                loadAIQuestions(shuffledCategories);
 
             } catch (error) {
                 console.error('Oyun başlatma hatası:', error);
@@ -200,9 +205,9 @@
         }
 
         // AI ile sorular yükle (arka planda)
-        async function loadAIQuestions() {
+        async function loadAIQuestions(shuffledCategories) {
             for (let i = 1; i < 5; i++) {
-                const category = categories[i];
+                const category = shuffledCategories[i];
 
                 try {
                     // Önce AI'dan dene
