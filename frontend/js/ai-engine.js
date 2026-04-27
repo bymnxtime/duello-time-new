@@ -21,7 +21,7 @@ class DuelloAI {
             // Fallback: Direkt API (GEÇİCİ - GÜVENLİ DEĞİL!)
             if (this.directApiKey) {
                 console.warn('⚠️ GÜVENLİK UYARISI: Direkt API kullanılıyor. Edge Function deploy edin!');
-                return await this.generateViaDirect API(category);
+                return await this.generateViaDirectAPI(category);
             }
 
             throw new Error('API yapılandırması eksik. Edge Function deploy edin veya geçici API key ekleyin.');
