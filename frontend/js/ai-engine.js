@@ -151,11 +151,12 @@ Simdi ${category} icin benzersiz soru uret:`;
 
             // Regex başarısız - fallback kullan
             console.warn('⚠️ AI parsing başarısız, fallback kullanılıyor');
-            throw new Error('Could not extract question data');
+            return this.getFallbackQuestion(category);
 
         } catch (error) {
             console.error('AI Question Generation Error:', error);
-            throw error;
+            // Hata durumunda fallback kullan
+            return this.getFallbackQuestion(category);
         }
     }
 
@@ -184,49 +185,54 @@ Simdi ${category} icin benzersiz soru uret:`;
     getFallbackQuestion(category) {
         const fallbacks = {
             "Tarih": [
-                {question: "Türkiye Cumhuriyeti hangi yılda kuruldu?", options: ["1920", "1923", "1925", "1930"], correctAnswer: 1},
-                {question: "1. Dünya Savaşı hangi yıl başladı?", options: ["1912", "1914", "1916", "1918"], correctAnswer: 1},
-                {question: "Atatürk kaç yılında doğdu?", options: ["1879", "1881", "1883", "1885"], correctAnswer: 1}
+                {question: "Türkiye Cumhuriyeti hangi yılda kuruldu?", options: ["1920", "1923", "1925", "1930"], correct: 1},
+                {question: "1. Dünya Savaşı hangi yıl başladı?", options: ["1912", "1914", "1916", "1918"], correct: 1},
+                {question: "Atatürk kaç yılında doğdu?", options: ["1879", "1881", "1883", "1885"], correct: 1}
+            ],
+            "Futbol": [
+                {question: "Futbolda kaç oyuncu oynar?", options: ["9", "10", "11", "12"], correct: 2},
+                {question: "Dünya Kupası kaç yılda bir düzenlenir?", options: ["2", "3", "4", "5"], correct: 2},
+                {question: "Penaltı noktası kaleye kaç metre?", options: ["9", "10", "11", "12"], correct: 2}
             ],
             "Coğrafya": [
-                {question: "Türkiye'nin başkenti neresidir?", options: ["İstanbul", "Ankara", "İzmir", "Bursa"], correctAnswer: 1},
-                {question: "En büyük okyanus hangisidir?", options: ["Atlas", "Pasifik", "Hint", "Arktik"], correctAnswer: 1},
-                {question: "Dünya'nın en büyük çölü?", options: ["Gobi", "Kalahari", "Sahra", "Arabistan"], correctAnswer: 2}
+                {question: "Türkiye'nin başkenti neresidir?", options: ["İstanbul", "Ankara", "İzmir", "Bursa"], correct: 1},
+                {question: "En büyük okyanus hangisidir?", options: ["Atlas", "Pasifik", "Hint", "Arktik"], correct: 1},
+                {question: "Dünya'nın en büyük çölü?", options: ["Gobi", "Kalahari", "Sahra", "Arabistan"], correct: 2}
             ],
             "Bilim": [
-                {question: "Su'nun kimyasal formülü nedir?", options: ["H2O", "CO2", "O2", "H2"], correctAnswer: 0},
-                {question: "Işık hızı saniyede kaç km?", options: ["100000", "200000", "300000", "400000"], correctAnswer: 2},
-                {question: "İnsan vücudunda kaç kemik var?", options: ["186", "206", "226", "246"], correctAnswer: 1}
+                {question: "Su'nun kimyasal formülü nedir?", options: ["H2O", "CO2", "O2", "H2"], correct: 0},
+                {question: "Işık hızı saniyede kaç km?", options: ["100000", "200000", "300000", "400000"], correct: 2},
+                {question: "İnsan vücudunda kaç kemik var?", options: ["186", "206", "226", "246"], correct: 1}
             ],
             "Spor": [
-                {question: "Futbolda kaç oyuncu oynar?", options: ["9", "10", "11", "12"], correctAnswer: 2},
-                {question: "Basketbol maçı kaç periyottur?", options: ["2", "3", "4", "5"], correctAnswer: 2},
-                {question: "Olimpiyatlar kaç yılda bir?", options: ["2", "3", "4", "5"], correctAnswer: 2}
+                {question: "Futbolda kaç oyuncu oynar?", options: ["9", "10", "11", "12"], correct: 2},
+                {question: "Basketbol maçı kaç periyottur?", options: ["2", "3", "4", "5"], correct: 2},
+                {question: "Olimpiyatlar kaç yılda bir?", options: ["2", "3", "4", "5"], correct: 2}
             ],
             "Sanat": [
-                {question: "Kaç nota vardır?", options: ["5", "7", "9", "12"], correctAnswer: 1},
-                {question: "Guernica tablosunun sanatçısı?", options: ["Dali", "Picasso", "Monet", "Van Gogh"], correctAnswer: 1}
+                {question: "Kaç nota vardır?", options: ["5", "7", "9", "12"], correct: 1},
+                {question: "Guernica tablosunun sanatçısı?", options: ["Dali", "Picasso", "Monet", "Van Gogh"], correct: 1}
             ],
             "Matematik": [
-                {question: "5 çarpı 8 kaçtır?", options: ["35", "40", "45", "50"], correctAnswer: 1},
-                {question: "Bir üçgenin iç açıları toplamı?", options: ["90", "180", "270", "360"], correctAnswer: 1},
-                {question: "Pi sayısının yaklaşık değeri?", options: ["2.14", "3.14", "4.14", "5.14"], correctAnswer: 1}
+                {question: "5 çarpı 8 kaçtır?", options: ["35", "40", "45", "50"], correct: 1},
+                {question: "Bir üçgenin iç açıları toplamı?", options: ["90", "180", "270", "360"], correct: 1},
+                {question: "Pi sayısının yaklaşık değeri?", options: ["2.14", "3.14", "4.14", "5.14"], correct: 1}
             ],
             "Edebiyat": [
-                {question: "Nutuk'un yazarı kimdir?", options: ["Atatürk", "İnönü", "Nazım", "Orhan"], correctAnswer: 0},
-                {question: "Haiku kaç dizelidir?", options: ["2", "3", "4", "5"], correctAnswer: 1}
+                {question: "Nutuk'un yazarı kimdir?", options: ["Atatürk", "İnönü", "Nazım", "Orhan"], correct: 0},
+                {question: "Haiku kaç dizelidir?", options: ["2", "3", "4", "5"], correct: 1}
             ],
             "Teknoloji": [
-                {question: "HTTP ne demektir?", options: ["HyperText", "HighTech", "HomeText", "HotText"], correctAnswer: 0},
-                {question: "İlk bilgisayar hangi yıl yapıldı?", options: ["1936", "1946", "1956", "1966"], correctAnswer: 1}
+                {question: "HTTP ne demektir?", options: ["HyperText", "HighTech", "HomeText", "HotText"], correct: 0},
+                {question: "İlk bilgisayar hangi yıl yapıldı?", options: ["1936", "1946", "1956", "1966"], correct: 1}
             ],
             "Müzik": [
-                {question: "Piyano kaç tuşludur?", options: ["76", "88", "96", "100"], correctAnswer: 1},
-                {question: "Gitar kaç tellidir?", options: ["4", "5", "6", "7"], correctAnswer: 2}
+                {question: "Piyano kaç tuşludur?", options: ["76", "88", "96", "100"], correct: 1},
+                {question: "Gitar kaç tellidir?", options: ["4", "5", "6", "7"], correct: 2}
             ],
             "Genel Kültür": [
-                {question: "Bir yılda kaç gün vardır?", options: ["364", "365", "366", "367"], correctAnswer: 1},
-                {question: "Bir saatte kaç dakika var?", options: ["50", "60", "70", "80"], correctAnswer: 1}
+                {question: "Bir yılda kaç gün vardır?", options: ["364", "365", "366", "367"], correct: 1},
+                {question: "Bir saatte kaç dakika var?", options: ["50", "60", "70", "80"], correct: 1}
             ]
         };
 
