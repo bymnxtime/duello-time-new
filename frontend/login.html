@@ -139,7 +139,7 @@
                     if (error) {
                         console.error('Error setting session:', error);
                         hideLoading();
-                        alert('Giriş yapılırken hata oluştu: ' + error.message);
+                        showToast('Giriş yapılırken hata oluştu: ' + error.message, 'error');
                         return;
                     }
 
@@ -183,7 +183,7 @@
                 } catch (err) {
                     console.error('OAuth callback error:', err);
                     hideLoading();
-                    alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+                    showToast('Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
                 }
             }
         });
@@ -201,12 +201,12 @@
 
                 if (error) {
                     hideLoading();
-                    alert('Google ile giriş yapılamadı: ' + error.message);
+                    showToast('Google ile giriş yapılamadı: ' + error.message, 'error');
                 }
             } catch (err) {
                 hideLoading();
                 console.error('Google sign in error:', err);
-                alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+                showToast('Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
             }
         }
 
@@ -214,8 +214,22 @@
             const email = document.getElementById('emailInput').value.trim();
             const password = document.getElementById('passwordInput').value;
 
+            // Validation
             if (!email || !password) {
-                alert('Lütfen e-posta ve şifrenizi girin!');
+                showToast('Lütfen e-posta ve şifrenizi girin!', 'warning');
+                return;
+            }
+
+            // Email format kontrolü
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showToast('Geçerli bir e-posta adresi girin!', 'warning');
+                return;
+            }
+
+            // Password min length
+            if (password.length < 6) {
+                showToast('Şifre en az 6 karakter olmalı!', 'warning');
                 return;
             }
 
@@ -229,7 +243,7 @@
 
                 if (error) {
                     hideLoading();
-                    alert('Giriş başarısız: ' + error.message);
+                    showToast('Giriş başarısız: ' + error.message, 'error');
                     return;
                 }
 
@@ -256,7 +270,7 @@
             } catch (err) {
                 hideLoading();
                 console.error('Sign in error:', err);
-                alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+                showToast('Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
             }
         }
 
@@ -287,10 +301,28 @@
             }
         }
 
-        function forgotPassword() {
-            const email = prompt('Şifre sıfırlama linki göndermek için e-posta adresinizi girin:');
-            if (email) {
-                alert('Şifre sıfırlama linki ' + email + ' adresine gönderildi!');
+        async function forgotPassword() {
+            const email = document.getElementById('emailInput').value.trim();
+
+            if (!email) {
+                showToast('Lütfen e-posta adresinizi girin!', 'warning');
+                return;
+            }
+
+            showLoading();
+            try {
+                const { error } = await supabase.auth.resetPasswordForEmail(email);
+                hideLoading();
+
+                if (error) {
+                    showToast('Hata: ' + error.message, 'error');
+                } else {
+                    showToast('Şifre sıfırlama linki ' + email + ' adresine gönderildi!', 'success');
+                }
+            } catch (err) {
+                hideLoading();
+                console.error('Password reset error:', err);
+                showToast('Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
             }
         }
 
