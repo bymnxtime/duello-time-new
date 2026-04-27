@@ -59,8 +59,9 @@ class DuelloAI {
 
     // Direkt API çağrısı (GEÇİCİ - GÜVENSİZ!)
     async generateViaDirectAPI(category) {
-        const randomId = Math.floor(Math.random() * 100000);
-        const prompt = `${category} sorusu uret. JSON formatinda:
+        try {
+            const randomId = Math.floor(Math.random() * 100000);
+            const prompt = `${category} sorusu uret. JSON formatinda:
 {"q":"soru metni","o":["A","B","C","D"],"c":0}
 
 Kurallar:
@@ -72,7 +73,7 @@ Kurallar:
 
 SADECE JSON yaz, baska hicbir sey yazma.`;
 
-        const response = await fetch(`${this.directEndpoint}?key=${this.directApiKey}`, {
+            const response = await fetch(`${this.directEndpoint}?key=${this.directApiKey}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -90,13 +91,13 @@ SADECE JSON yaz, baska hicbir sey yazma.`;
                     maxOutputTokens: 1024,
                 }
             })
-        });
+            });
 
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error('API Error:', response.status, errorText);
-            throw new Error(`API Error: ${response.status}`);
-        }
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('API Error:', response.status, errorText);
+                throw new Error(`API Error: ${response.status}`);
+            }
 
             const data = await response.json();
             console.log('API Response:', data);
