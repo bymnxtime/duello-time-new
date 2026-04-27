@@ -173,6 +173,7 @@
                 const username = user.user_metadata?.username || user.email?.split('@')[0] || 'Oyuncu';
 
                 // 1. Match oluştur (challenge'daki mevcut soruları kullanacak)
+                // İlk sıra challenge oluşturanda
                 const { data: match, error: matchError } = await supabase
                     .from('matches')
                     .insert({
@@ -181,7 +182,7 @@
                         opponent_id: user.id,
                         opponent_name: username,
                         status: 'active',
-                        current_turn: null, // Aynı anda oynayabilirler
+                        current_turn: challengeData.creator_id, // İLK SIRA CREATOR'DA
                         current_question_index: 0
                     })
                     .select()
@@ -190,12 +191,13 @@
                 if (matchError) throw matchError;
 
                 // 2. Her iki oyuncu için answer kayıtları oluştur
-                const deadline = new Date();
-                deadline.setHours(deadline.getHours() + 24);
-
+                // Her soruyu açmak için 24 saat deadline
                 const answerInserts = [];
-                // Her soru için her iki oyuncu için answer kaydı
+
                 for (let i = 0; i < 5; i++) {
+                    const deadline = new Date();
+                    deadline.setHours(deadline.getHours() + 24);
+
                     answerInserts.push(
                         {
                             match_id: match.id,
@@ -216,18 +218,22 @@
                     .from('answers')
                     .insert(answerInserts);
 
-                // 3. Bildirim gönder (challenge sahibine)
+                // 3. Challenge sahibine bildirim gönder (ilk sıra onda)
                 await supabase
                     .from('notifications')
                     .insert({
                         user_id: challengeData.creator_id,
                         match_id: match.id,
-                        type: 'challenge_accepted',
-                        message: `${username} düellonu kabul etti! Oyun başladı.`
+                        type: 'your_turn',
+                        message: `${username} düellonu kabul etti! Sıra sende - Soru 1`
                     });
 
+                showToast('Düello başladı! Rakibin ilk soruya cevap veriyor...', 'success');
+
                 // Oyun sayfasına yönlendir
-                window.location.href = 'play-duel.html?match=' + match.id;
+                setTimeout(() => {
+                    window.location.href = 'play-duel.html?match=' + match.id;
+                }, 1500);
 
             } catch (error) {
                 console.error('Düello katılım hatası:', error);

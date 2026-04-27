@@ -17,13 +17,39 @@
         </div>
 
         <!-- Loading -->
-        <div id="loading" style="text-align: center; padding: 2rem; display: none;">
+        <div id="loading" style="text-align: center; padding: 2rem;">
             <div style="font-size: 4rem; animation: bounce 0.6s infinite;">🎮</div>
             <h3>Düello Yükleniyor...</h3>
         </div>
 
-        <!-- Oyun Ekranı -->
+        <!-- Rakibin Sırası Ekranı -->
+        <div id="waitingScreen" style="display: none; text-align: center; padding: 2rem;">
+            <div style="font-size: 5rem; margin: 2rem 0;">⏳</div>
+            <h2>Rakibin Sırası</h2>
+            <p style="color: var(--text-gray); margin: 1rem 0;">
+                <strong id="opponentNameWaiting">Rakip</strong> şu anda cevap veriyor...
+            </p>
+            <div class="waiting-info">
+                <div class="info-item">
+                    <span class="info-icon">❓</span>
+                    <span id="waitingQuestionNumber">Soru 1</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-icon">⏰</span>
+                    <span>Süre: <span id="waitingDeadline">24 saat</span></span>
+                </div>
+            </div>
+            <button class="btn-secondary" onclick="refreshMatch()" style="margin-top: 2rem;">
+                🔄 Yenile
+            </button>
+        </div>
+
+        <!-- Oyun Ekranı (Benim Sıram) -->
         <div id="gameScreen" style="display: none;">
+            <div class="turn-indicator">
+                <span class="turn-badge">Senin Sıran! 🎯</span>
+            </div>
+
             <!-- Soru -->
             <div class="question-card">
                 <div class="question-text" id="questionText">Soru yükleniyor...</div>
@@ -44,12 +70,9 @@
 
             <!-- Progress -->
             <div class="game-progress">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressBar" style="width: 20%"></div>
-                </div>
                 <div class="score-display">
-                    Doğru: <span id="correctCount">0</span> |
-                    Yanlış: <span id="wrongCount">0</span>
+                    Sen: <span id="myScore">0</span> puan |
+                    Rakip: <span id="opponentScore">0</span> puan
                 </div>
             </div>
         </div>
@@ -62,12 +85,12 @@
         let matchData = null;
         let questions = [];
         let currentQuestionIndex = 0;
-        let correctCount = 0;
-        let wrongCount = 0;
         let questionStartTime = null;
         let timerInterval = null;
         let timeLeft = 10;
         let userId = null;
+        let isMyTurn = false;
+        let realtimeChannel = null;
 
         // Sayfa yüklendiğinde
         window.addEventListener('DOMContentLoaded', async () => {
@@ -81,12 +104,11 @@
             }
 
             await loadMatch();
+            subscribeToRealtimeUpdates();
         });
 
         // Match bilgilerini yükle
         async function loadMatch() {
-            document.getElementById('loading').style.display = 'block';
-
             try {
                 const { data: { user } } = await supabase.auth.getUser();
                 if (!user) {
@@ -98,7 +120,7 @@
                 // Match bilgilerini al
                 const { data: match, error: matchError } = await supabase
                     .from('matches')
-                    .select('*, challenges(topic)')
+                    .select('*, challenges(topic, creator_name)')
                     .eq('id', matchId)
                     .single();
 
@@ -106,9 +128,15 @@
                     throw new Error('Düello bulunamadı');
                 }
 
+                // Match tamamlanmış mı?
+                if (match.status === 'completed') {
+                    window.location.href = 'duel-results.html?match=' + matchId;
+                    return;
+                }
+
                 matchData = match;
 
-                // Soruları yükle (challenge_questions'dan)
+                // Soruları yükle
                 const { data: questionsData, error: questionsError } = await supabase
                     .from('challenge_questions')
                     .select('*')
@@ -126,11 +154,10 @@
 
                 // UI'yi göster
                 document.getElementById('topicDisplay').textContent = match.challenges.topic;
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('gameScreen').style.display = 'block';
+                currentQuestionIndex = match.current_question_index;
 
-                // İlk soruyu göster
-                showQuestion();
+                // Sıra kontrolü
+                checkTurn();
 
             } catch (error) {
                 console.error('Düello yükleme hatası:', error);
@@ -139,18 +166,41 @@
             }
         }
 
-        // Soru göster
-        function showQuestion() {
+        // Sıra kontrolü
+        function checkTurn() {
+            document.getElementById('loading').style.display = 'none';
+
+            // Oyun bitti mi?
             if (currentQuestionIndex >= questions.length) {
                 finishGame();
                 return;
             }
+
+            isMyTurn = matchData.current_turn === userId;
+
+            if (isMyTurn) {
+                // Benim sıram
+                showGameScreen();
+            } else {
+                // Rakibin sırası
+                showWaitingScreen();
+            }
+        }
+
+        // Oyun ekranını göster
+        function showGameScreen() {
+            document.getElementById('waitingScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
 
             const question = questions[currentQuestionIndex];
 
             // Soru bilgilerini göster
             document.getElementById('questionCounter').textContent = `Soru ${currentQuestionIndex + 1}/5`;
             document.getElementById('questionText').textContent = question.question;
+
+            // Skorları göster
+            document.getElementById('myScore').textContent = userId === matchData.creator_id ? matchData.creator_score : matchData.opponent_score;
+            document.getElementById('opponentScore').textContent = userId === matchData.creator_id ? matchData.opponent_score : matchData.creator_score;
 
             // Seçenekleri göster
             const optionsGrid = document.getElementById('optionsGrid');
@@ -164,14 +214,27 @@
                 optionsGrid.appendChild(btn);
             });
 
-            // Progress bar güncelle
-            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
-            document.getElementById('progressBar').style.width = progress + '%';
-
             // Zamanlayıcıyı başlat
             questionStartTime = Date.now();
             timeLeft = 10;
             startTimer();
+        }
+
+        // Bekleme ekranını göster
+        function showWaitingScreen() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('waitingScreen').style.display = 'block';
+
+            const opponentName = userId === matchData.creator_id ? matchData.opponent_name : matchData.challenges.creator_name;
+            document.getElementById('opponentNameWaiting').textContent = opponentName;
+            document.getElementById('waitingQuestionNumber').textContent = `Soru ${currentQuestionIndex + 1}`;
+
+            // Deadline hesapla
+            const opponentAnswer = matchData.current_turn === matchData.creator_id ?
+                'creator' : 'opponent';
+
+            // TODO: Gerçek deadline'ı answers tablosundan çek
+            document.getElementById('waitingDeadline').textContent = '24 saat';
         }
 
         // Zamanlayıcı
@@ -205,14 +268,6 @@
             const question = questions[currentQuestionIndex];
             const isCorrect = selectedIndex === question.correct;
 
-            if (isCorrect) {
-                correctCount++;
-                document.getElementById('correctCount').textContent = correctCount;
-            } else {
-                wrongCount++;
-                document.getElementById('wrongCount').textContent = wrongCount;
-            }
-
             // Seçeneklere feedback göster
             const buttons = document.querySelectorAll('.option-btn');
             buttons.forEach((btn, idx) => {
@@ -241,46 +296,99 @@
                 // Skoru güncelle
                 const scoreField = userId === matchData.creator_id ? 'creator_score' : 'opponent_score';
                 const currentScore = userId === matchData.creator_id ? matchData.creator_score : matchData.opponent_score;
+                const newScore = isCorrect ? currentScore + 10 : currentScore;
 
-                if (isCorrect) {
-                    await supabase
-                        .from('matches')
-                        .update({ [scoreField]: currentScore + 10 })
-                        .eq('id', matchId);
-                }
+                // Sıra rakibe geç
+                const nextTurn = userId === matchData.creator_id ? matchData.opponent_id : matchData.creator_id;
+                const nextQuestionIndex = currentQuestionIndex;
+
+                await supabase
+                    .from('matches')
+                    .update({
+                        [scoreField]: newScore,
+                        current_turn: nextTurn,
+                        current_question_index: nextQuestionIndex
+                    })
+                    .eq('id', matchId);
+
+                // Rakibe bildirim gönder
+                await supabase
+                    .from('notifications')
+                    .insert({
+                        user_id: nextTurn,
+                        match_id: matchId,
+                        type: 'your_turn',
+                        message: `Sıra sende! Soru ${nextQuestionIndex + 1}`
+                    });
+
+                // 2 saniye sonra bekleme ekranına geç
+                setTimeout(() => {
+                    loadMatch(); // Refresh
+                }, 2000);
 
             } catch (error) {
                 console.error('Cevap kaydetme hatası:', error);
+                showToast('Hata: ' + error.message, 'error');
             }
+        }
 
-            // 1.5 saniye sonra sonraki soruya geç
-            setTimeout(() => {
-                currentQuestionIndex++;
+        // Match'i yenile
+        async function refreshMatch() {
+            await loadMatch();
+        }
 
-                // Timer circle reset
-                const circle = document.getElementById('timerCircle');
-                circle.style.borderColor = '#4CAF50';
-                circle.style.animation = 'none';
-
-                showQuestion();
-            }, 1500);
+        // Realtime updates (rakip cevap verdiğinde)
+        function subscribeToRealtimeUpdates() {
+            realtimeChannel = supabase
+                .channel('match_' + matchId)
+                .on('postgres_changes', {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'matches',
+                    filter: `id=eq.${matchId}`
+                }, (payload) => {
+                    console.log('Match güncellendi:', payload);
+                    loadMatch(); // Refresh
+                })
+                .subscribe();
         }
 
         // Oyunu bitir
-        function finishGame() {
-            // Match'i completed olarak işaretle
-            supabase
-                .from('matches')
-                .update({
-                    status: 'completed',
-                    completed_at: new Date().toISOString()
-                })
-                .eq('id', matchId)
-                .then(() => {
-                    // Sonuç ekranına yönlendir
-                    window.location.href = 'duel-results.html?match=' + matchId;
-                });
+        async function finishGame() {
+            // Her iki oyuncu da tüm soruları cevapladı mı kontrol et
+            const { data: answers } = await supabase
+                .from('answers')
+                .select('*')
+                .eq('match_id', matchId)
+                .not('selected_answer', 'is', null);
+
+            const totalAnswers = answers ? answers.length : 0;
+            const expectedAnswers = questions.length * 2; // 5 soru × 2 oyuncu
+
+            if (totalAnswers >= expectedAnswers) {
+                // Match'i completed olarak işaretle
+                await supabase
+                    .from('matches')
+                    .update({
+                        status: 'completed',
+                        completed_at: new Date().toISOString()
+                    })
+                    .eq('id', matchId);
+
+                // Sonuç ekranına yönlendir
+                window.location.href = 'duel-results.html?match=' + matchId;
+            } else {
+                // Daha bitmedi, rakibin cevap vermesini bekle
+                showWaitingScreen();
+            }
         }
+
+        // Sayfa kapanırken realtime'ı kapat
+        window.addEventListener('beforeunload', () => {
+            if (realtimeChannel) {
+                supabase.removeChannel(realtimeChannel);
+            }
+        });
     </script>
 
     <style>
@@ -307,6 +415,46 @@
             border-radius: 20px;
             font-size: 0.9rem;
             font-weight: 600;
+        }
+
+        .turn-indicator {
+            text-align: center;
+            padding: 1rem;
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            margin: 1rem;
+            border-radius: var(--radius);
+        }
+
+        .turn-badge {
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .waiting-info {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-icon {
+            font-size: 1.5rem;
+            margin-right: 1rem;
+            width: 30px;
+            text-align: center;
         }
 
         .question-card {
@@ -396,6 +544,7 @@
             color: var(--text);
             margin-top: 1rem;
             font-weight: 600;
+            font-size: 1.1rem;
         }
 
         @keyframes bounce {

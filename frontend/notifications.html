@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bildirimler - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <button onclick="window.location.href='home.html'" class="back-btn">←</button>
+            <h1>🔔 Bildirimler</h1>
+            <button onclick="markAllRead()" class="mark-read-btn">✓ Tümünü Okundu İşaretle</button>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" style="text-align: center; padding: 2rem;">
+            <div style="font-size: 3rem; animation: bounce 0.6s infinite;">🔔</div>
+            <p style="color: var(--text-gray);">Bildirimler yükleniyor...</p>
+        </div>
+
+        <!-- Bildirimler Listesi -->
+        <div id="notificationsList" style="display: none; padding: 1rem;">
+            <!-- Notifications will be inserted here -->
+        </div>
+
+        <!-- Boş Durum -->
+        <div id="emptyState" style="display: none; text-align: center; padding: 3rem 1rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">📭</div>
+            <h3>Bildirim Yok</h3>
+            <p style="color: var(--text-gray);">
+                Henüz bildiriminiz bulunmuyor.
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script>
+        let userId = null;
+
+        // Sayfa yüklendiğinde
+        window.addEventListener('DOMContentLoaded', async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            userId = user.id;
+
+            await loadNotifications();
+        });
+
+        // Bildirimleri yükle
+        async function loadNotifications() {
+            document.getElementById('loading').style.display = 'block';
+
+            try {
+                const { data: notifications, error } = await supabase
+                    .from('notifications')
+                    .select('*')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false })
+                    .limit(50);
+
+                if (error) throw error;
+
+                document.getElementById('loading').style.display = 'none';
+
+                if (!notifications || notifications.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                displayNotifications(notifications);
+
+            } catch (error) {
+                console.error('Bildirim yükleme hatası:', error);
+                showToast('Bildirimler yüklenemedi', 'error');
+            }
+        }
+
+        // Bildirimleri göster
+        function displayNotifications(notifications) {
+            const container = document.getElementById('notificationsList');
+            container.innerHTML = '';
+            container.style.display = 'block';
+
+            notifications.forEach(notif => {
+                const div = document.createElement('div');
+                div.className = 'notification-item' + (notif.read ? ' read' : ' unread');
+                div.onclick = () => handleNotificationClick(notif);
+
+                const icon = getNotificationIcon(notif.type);
+                const timeAgo = getTimeAgo(notif.created_at);
+
+                div.innerHTML = `
+                    <div class="notification-icon">${icon}</div>
+                    <div class="notification-content">
+                        <div class="notification-message">${notif.message}</div>
+                        <div class="notification-time">${timeAgo}</div>
+                    </div>
+                    ${!notif.read ? '<div class="unread-badge"></div>' : ''}
+                `;
+
+                container.appendChild(div);
+            });
+        }
+
+        // Bildirim ikonları
+        function getNotificationIcon(type) {
+            switch(type) {
+                case 'your_turn': return '🎯';
+                case 'challenge_accepted': return '⚔️';
+                case 'match_completed': return '🏆';
+                case 'opponent_answered': return '✅';
+                default: return '🔔';
+            }
+        }
+
+        // Zaman farkı
+        function getTimeAgo(timestamp) {
+            const now = new Date();
+            const past = new Date(timestamp);
+            const diffMs = now - past;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return 'Az önce';
+            if (diffMins < 60) return `${diffMins} dakika önce`;
+            if (diffHours < 24) return `${diffHours} saat önce`;
+            if (diffDays < 7) return `${diffDays} gün önce`;
+            return past.toLocaleDateString('tr-TR');
+        }
+
+        // Bildirime tıklandığında
+        async function handleNotificationClick(notif) {
+            // Okundu işaretle
+            if (!notif.read) {
+                await supabase
+                    .from('notifications')
+                    .update({ read: true })
+                    .eq('id', notif.id);
+            }
+
+            // İlgili sayfaya yönlendir
+            if (notif.match_id) {
+                if (notif.type === 'your_turn' || notif.type === 'opponent_answered') {
+                    window.location.href = 'play-duel.html?match=' + notif.match_id;
+                } else if (notif.type === 'match_completed') {
+                    window.location.href = 'duel-results.html?match=' + notif.match_id;
+                }
+            }
+        }
+
+        // Tümünü okundu işaretle
+        async function markAllRead() {
+            try {
+                await supabase
+                    .from('notifications')
+                    .update({ read: true })
+                    .eq('user_id', userId)
+                    .eq('read', false);
+
+                showToast('Tüm bildirimler okundu işaretlendi', 'success');
+                loadNotifications(); // Refresh
+
+            } catch (error) {
+                console.error('Okundu işaretleme hatası:', error);
+                showToast('Hata oluştu', 'error');
+            }
+        }
+    </script>
+
+    <style>
+        .mark-read-btn {
+            background: var(--dark-light);
+            border: none;
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .notification-item.unread {
+            border-left: 4px solid var(--primary);
+            background: rgba(66, 133, 244, 0.1);
+        }
+
+        .notification-item.read {
+            opacity: 0.7;
+        }
+
+        .notification-item:active {
+            transform: scale(0.98);
+        }
+
+        .notification-icon {
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-message {
+            color: var(--text);
+            font-weight: 500;
+            margin-bottom: 0.3rem;
+        }
+
+        .notification-time {
+            color: var(--text-gray);
+            font-size: 0.85rem;
+        }
+
+        .unread-badge {
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</body>
+</html>

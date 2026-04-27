@@ -139,34 +139,51 @@
             document.getElementById('topicName').textContent = currentTopic;
 
             try {
-                // 1. Benzersiz link kodu oluştur
-                linkCode = generateLinkCode();
-
-                // 2. İlk 5 soruyu hazırla (her rakip için farklı sorular üretilecek)
-                const questions = [];
-                for (let i = 0; i < 5; i++) {
-                    try {
-                        const q = await duelloAI.generateQuestion(currentTopic);
-                        questions.push(q);
-                    } catch (error) {
-                        // Fallback
-                        const fallback = duelloAI.getFallbackQuestion(currentTopic);
-                        questions.push({...fallback, category: currentTopic});
-                    }
-
-                    // Progress güncelle
-                    const progress = ((i + 1) / 5) * 100;
-                    document.getElementById('aiProgress').style.width = progress + '%';
-
-                    // Rate limiting
-                    await new Promise(resolve => setTimeout(resolve, 800));
-                }
-
-                // 3. Supabase'e kaydet
                 const { data: { user } } = await supabase.auth.getUser();
                 const username = user.user_metadata?.username || user.email?.split('@')[0] || 'Oyuncu';
 
-                // Challenge oluştur (birden fazla kişi katılabilir)
+                // 1. Benzersiz link kodu oluştur
+                linkCode = generateLinkCode();
+
+                // 2. Önce havuzda bu topic için sorular var mı kontrol et
+                const { data: poolQuestions } = await supabase
+                    .from('question_pool')
+                    .select('*')
+                    .eq('topic', currentTopic)
+                    .limit(50);
+
+                let questions = [];
+
+                if (poolQuestions && poolQuestions.length >= 5) {
+                    // Havuzda yeterli soru var, random 5 tanesini seç
+                    const shuffled = poolQuestions.sort(() => Math.random() - 0.5);
+                    questions = shuffled.slice(0, 5).map(q => ({
+                        question: q.question,
+                        options: q.options,
+                        correct: q.correct_answer
+                    }));
+
+                    // Progress hızlıca doldur
+                    document.getElementById('aiProgress').style.width = '100%';
+
+                } else {
+                    // Havuzda yok veya yetersiz, AI'dan üret (ilk 5 soru hemen)
+                    for (let i = 0; i < 5; i++) {
+                        try {
+                            const q = await duelloAI.generateQuestion(currentTopic);
+                            questions.push(q);
+                        } catch (error) {
+                            const fallback = duelloAI.getFallbackQuestion(currentTopic);
+                            questions.push({...fallback, category: currentTopic});
+                        }
+
+                        const progress = ((i + 1) / 5) * 100;
+                        document.getElementById('aiProgress').style.width = progress + '%';
+                        await new Promise(resolve => setTimeout(resolve, 800));
+                    }
+                }
+
+                // 3. Challenge oluştur
                 const { data: challenge, error: challengeError } = await supabase
                     .from('challenges')
                     .insert({
@@ -182,7 +199,7 @@
                 if (challengeError) throw challengeError;
                 duelId = challenge.id;
 
-                // Soruları challenge_questions tablosuna kaydet (tüm katılımcılar aynı soruları görecek)
+                // 4. İlk 5 soruyu challenge_questions'a kaydet
                 const questionInserts = questions.map((q, index) => ({
                     challenge_id: challenge.id,
                     question_index: index,
@@ -197,6 +214,11 @@
 
                 if (questionsError) throw questionsError;
 
+                // 5. BACKGROUND: Kalan 45 soruyu üret ve havuza kaydet (kullanıcı fark etmez)
+                if (!poolQuestions || poolQuestions.length < 50) {
+                    generateBackgroundPool(currentTopic, challenge.id, 45);
+                }
+
                 // Success ekranına geç
                 showSuccess();
 
@@ -206,6 +228,62 @@
                 document.getElementById('loading').style.display = 'none';
                 document.getElementById('step1').style.display = 'block';
             }
+        }
+
+        // Background'da soru havuzu oluştur (kullanıcı beklemez)
+        async function generateBackgroundPool(topic, challengeId, count) {
+            console.log(`🔄 Background: ${topic} için ${count} soru daha üretiliyor...`);
+
+            const poolQuestions = [];
+
+            for (let i = 0; i < count; i++) {
+                try {
+                    const q = await duelloAI.generateQuestion(topic);
+
+                    poolQuestions.push({
+                        category: getCategoryFromTopic(topic),
+                        topic: topic,
+                        question: q.question,
+                        options: q.options,
+                        correct_answer: q.correct,
+                        difficulty: 'medium',
+                        source: 'ai'
+                    });
+
+                    // Rate limiting
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+
+                } catch (error) {
+                    console.warn('Background soru üretimi hatası:', error);
+                }
+            }
+
+            // Havuza kaydet
+            if (poolQuestions.length > 0) {
+                const { error } = await supabase
+                    .from('question_pool')
+                    .insert(poolQuestions);
+
+                if (error) {
+                    console.error('Havuz kaydetme hatası:', error);
+                } else {
+                    console.log(`✅ ${poolQuestions.length} soru havuza eklendi`);
+                }
+            }
+        }
+
+        // Topic'ten kategori çıkar (basit mapping)
+        function getCategoryFromTopic(topic) {
+            const topicLower = topic.toLowerCase();
+            if (topicLower.includes('tarih') || topicLower.includes('osmanlı') || topicLower.includes('atatürk')) return 'Tarih';
+            if (topicLower.includes('coğraf') || topicLower.includes('ülke') || topicLower.includes('şehir')) return 'Coğrafya';
+            if (topicLower.includes('bilim') || topicLower.includes('fizik') || topicLower.includes('kimya')) return 'Bilim';
+            if (topicLower.includes('spor') || topicLower.includes('futbol') || topicLower.includes('basketbol')) return 'Spor';
+            if (topicLower.includes('sanat') || topicLower.includes('müzik') || topicLower.includes('resim')) return 'Sanat';
+            if (topicLower.includes('matematik') || topicLower.includes('geometri')) return 'Matematik';
+            if (topicLower.includes('edebiyat') || topicLower.includes('şiir') || topicLower.includes('roman')) return 'Edebiyat';
+            if (topicLower.includes('teknoloji') || topicLower.includes('bilgisayar') || topicLower.includes('internet')) return 'Teknoloji';
+            return 'Genel Kültür';
         }
 
         // Success ekranı
