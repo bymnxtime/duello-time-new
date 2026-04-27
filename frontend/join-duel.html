@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Düelloya Katıl - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <button onclick="window.location.href='home.html'" class="back-btn">←</button>
+            <h1>⚔️ Düello Daveti</h1>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" style="text-align: center; padding: 2rem; display: none;">
+            <div style="font-size: 4rem; animation: bounce 0.6s infinite;">🔍</div>
+            <h3>Düello Bilgileri Yükleniyor...</h3>
+        </div>
+
+        <!-- Düello Bilgisi -->
+        <div id="duelInfo" style="padding: 1rem; display: none;">
+            <div class="duel-invitation">
+                <div style="font-size: 5rem; text-align: center; margin: 2rem 0;">⚔️</div>
+
+                <div class="invitation-card">
+                    <h2 style="text-align: center; margin-bottom: 0.5rem;">
+                        <span id="creatorName">Oyuncu</span> Seni Düelloya Davet Ediyor!
+                    </h2>
+
+                    <div class="topic-badge">
+                        🎯 <span id="topicName">Konu</span>
+                    </div>
+
+                    <div class="duel-details">
+                        <div class="detail-item">
+                            <span class="detail-icon">❓</span>
+                            <span class="detail-text">5 Soru</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-icon">⏱️</span>
+                            <span class="detail-text">Her soru 10 saniye</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-icon">🔥</span>
+                            <span class="detail-text">Doğru cevap = 10 puan</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-icon">⌛</span>
+                            <span class="detail-text">Her soru için 24 saat</span>
+                        </div>
+                    </div>
+
+                    <div class="warning-box">
+                        ⚠️ <strong>Dikkat:</strong> Düello başladıktan sonra her soruyu 24 saat içinde cevaplamalısın. Süre dolunca soru yanlış sayılır!
+                    </div>
+
+                    <button class="btn-primary" onclick="acceptDuel()" id="acceptBtn">
+                        ⚔️ Düelloya Katıl
+                    </button>
+
+                    <button class="btn-secondary" onclick="window.location.href='home.html'" style="margin-top: 1rem;">
+                        Geri Dön
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hata -->
+        <div id="error" style="text-align: center; padding: 2rem; display: none;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">❌</div>
+            <h2>Düello Bulunamadı</h2>
+            <p style="color: var(--text-gray); margin: 1rem 0;">
+                Bu düello linki geçersiz veya süresi dolmuş olabilir.
+            </p>
+            <button class="btn-primary" onclick="window.location.href='home.html'">
+                Ana Menüye Dön
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
+    <script>
+        let challengeData = null;
+        let linkCode = '';
+
+        // Sayfa yüklendiğinde
+        window.addEventListener('DOMContentLoaded', async () => {
+            // URL'den link kodunu al
+            const urlParams = new URLSearchParams(window.location.search);
+            linkCode = urlParams.get('code');
+
+            if (!linkCode) {
+                showError();
+                return;
+            }
+
+            await loadChallenge();
+        });
+
+        // Düello bilgilerini yükle
+        async function loadChallenge() {
+            document.getElementById('loading').style.display = 'block';
+
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) {
+                    window.location.href = 'login.html?redirect=' + window.location.href;
+                    return;
+                }
+
+                // Challenge'ı bul
+                const { data: challenge, error } = await supabase
+                    .from('challenges')
+                    .select('*')
+                    .eq('link_code', linkCode)
+                    .eq('status', 'active')
+                    .single();
+
+                if (error || !challenge) {
+                    showError();
+                    return;
+                }
+
+                challengeData = challenge;
+
+                // Kendi düellonu kabul etmeye çalışıyorsa
+                if (challenge.creator_id === user.id) {
+                    showToast('Kendi düellonu kabul edemezsin! 😅', 'warning');
+                    setTimeout(() => window.location.href = 'home.html', 1500);
+                    return;
+                }
+
+                // Daha önce bu challenge'a katıldı mı kontrol et
+                const { data: existingMatch } = await supabase
+                    .from('matches')
+                    .select('*')
+                    .eq('challenge_id', challenge.id)
+                    .eq('opponent_id', user.id)
+                    .single();
+
+                if (existingMatch) {
+                    // Zaten katılmış, oyun sayfasına yönlendir
+                    window.location.href = 'play-duel.html?match=' + existingMatch.id;
+                    return;
+                }
+
+                // Bilgileri göster
+                document.getElementById('creatorName').textContent = challenge.creator_name;
+                document.getElementById('topicName').textContent = challenge.topic;
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('duelInfo').style.display = 'block';
+
+            } catch (error) {
+                console.error('Düello yükleme hatası:', error);
+                showError();
+            }
+        }
+
+        // Düelloya katıl
+        async function acceptDuel() {
+            const btn = document.getElementById('acceptBtn');
+            btn.disabled = true;
+            btn.textContent = '🤖 AI Sorular Hazırlıyor...';
+
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                const username = user.user_metadata?.username || user.email?.split('@')[0] || 'Oyuncu';
+
+                // 1. Bu rakip için özel 5 soru üret
+                const questions = [];
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const q = await duelloAI.generateQuestion(challengeData.topic);
+                        questions.push(q);
+                    } catch (error) {
+                        const fallback = duelloAI.getFallbackQuestion(challengeData.topic);
+                        questions.push({...fallback, category: challengeData.topic});
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
+
+                // 2. Match oluştur
+                const { data: match, error: matchError } = await supabase
+                    .from('matches')
+                    .insert({
+                        challenge_id: challengeData.id,
+                        creator_id: challengeData.creator_id,
+                        opponent_id: user.id,
+                        opponent_name: username,
+                        status: 'active',
+                        current_turn: challengeData.creator_id, // İlk sıra challenge oluşturanda
+                        current_question_index: 0
+                    })
+                    .select()
+                    .single();
+
+                if (matchError) throw matchError;
+
+                // 3. Soruları kaydet
+                const questionInserts = questions.map((q, index) => ({
+                    match_id: match.id,
+                    question_index: index,
+                    question: q.question,
+                    options: q.options,
+                    correct_answer: q.correctAnswer
+                }));
+
+                const { error: questionsError } = await supabase
+                    .from('match_questions')
+                    .insert(questionInserts);
+
+                if (questionsError) throw questionsError;
+
+                // 4. İlk soru için answer kaydı oluştur (challenge sahibi için)
+                const firstDeadline = new Date();
+                firstDeadline.setHours(firstDeadline.getHours() + 24);
+
+                await supabase
+                    .from('answers')
+                    .insert({
+                        match_id: match.id,
+                        user_id: challengeData.creator_id,
+                        question_index: 0,
+                        deadline: firstDeadline.toISOString()
+                    });
+
+                // 5. Bildirim gönder (challenge sahibine)
+                await supabase
+                    .from('notifications')
+                    .insert({
+                        user_id: challengeData.creator_id,
+                        match_id: match.id,
+                        type: 'challenge_accepted',
+                        message: `${username} düellonu kabul etti! Sıra sende.`
+                    });
+
+                // Bekleme odasına yönlendir
+                window.location.href = 'waiting-room.html?match=' + match.id;
+
+            } catch (error) {
+                console.error('Düello katılım hatası:', error);
+                showToast('Hata: ' + error.message, 'error');
+                btn.disabled = false;
+                btn.textContent = '⚔️ Düelloya Katıl';
+            }
+        }
+
+        // Hata göster
+        function showError() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+        }
+    </script>
+
+    <style>
+        .duel-invitation {
+            padding: 1rem;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .invitation-card {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .topic-badge {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1rem;
+            border-radius: var(--radius);
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 2rem 0;
+        }
+
+        .duel-details {
+            background: var(--dark);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-icon {
+            font-size: 1.5rem;
+            margin-right: 1rem;
+            width: 30px;
+            text-align: center;
+        }
+
+        .detail-text {
+            color: var(--text);
+        }
+
+        .warning-box {
+            background: rgba(255, 165, 0, 0.1);
+            border: 1px solid rgba(255, 165, 0, 0.3);
+            border-radius: var(--radius);
+            padding: 1rem;
+            margin: 2rem 0;
+            color: #FFA500;
+            font-size: 0.9rem;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</body>
+</html>

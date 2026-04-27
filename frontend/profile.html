@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <button onclick="window.location.href='home.html'" class="back-btn">←</button>
+            <h1>👤 Profil</h1>
+        </div>
+
+        <!-- Kullanıcı Kartı -->
+        <div class="user-card" style="margin-bottom: 2rem;">
+            <div class="user-avatar" style="font-size: 3rem;">👤</div>
+            <div class="user-info">
+                <h2 id="userName">Kullanıcı</h2>
+                <p id="userEmail">email@example.com</p>
+                <p>Level: <strong id="userLevel">1</strong> | Toplam Puan: <strong id="userPoints">0</strong></p>
+            </div>
+        </div>
+
+        <!-- İstatistikler -->
+        <div class="stats-section">
+            <h3 style="margin-bottom: 1rem; color: var(--accent);">📊 İstatistikler</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalGames">0</div>
+                    <div class="stat-label">Oyun</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalWins">0</div>
+                    <div class="stat-label">Galibiyet</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="winRate">0%</div>
+                    <div class="stat-label">Kazanma</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="bestScore">0</div>
+                    <div class="stat-label">En İyi</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menü -->
+        <div class="menu-section">
+            <h3 style="margin: 2rem 0 1rem 0; color: var(--accent);">⚙️ Ayarlar</h3>
+
+            <div class="menu-item" onclick="toggleSound()">
+                <span>🔊 Ses Efektleri</span>
+                <span id="soundStatus">Açık</span>
+            </div>
+
+            <div class="menu-item" onclick="toggleNotifications()">
+                <span>🔔 Bildirimler</span>
+                <span id="notifStatus">Açık</span>
+            </div>
+
+            <div class="menu-item" onclick="window.location.href='settings.html'">
+                <span>🎨 Tema</span>
+                <span>→</span>
+            </div>
+
+            <div class="menu-item" onclick="logout()">
+                <span>🚪 Çıkış Yap</span>
+                <span>→</span>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <a href="home.html" class="nav-item">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Ana Sayfa</span>
+            </a>
+            <a href="duels.html" class="nav-item">
+                <span class="nav-icon">⚔️</span>
+                <span class="nav-label">Düellolar</span>
+            </a>
+            <a href="profile.html" class="nav-item active">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profil</span>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script>
+        // Kullanıcı bilgilerini yükle
+        async function loadUser() {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    document.getElementById('userName').textContent =
+                        user.user_metadata?.username || user.email?.split('@')[0] || 'Kullanıcı';
+                    document.getElementById('userEmail').textContent = user.email || '';
+                } else {
+                    window.location.href = 'login.html';
+                }
+            } catch (error) {
+                console.error('User load error:', error);
+            }
+        }
+
+        // Ses efektleri toggle
+        function toggleSound() {
+            const status = document.getElementById('soundStatus');
+            status.textContent = status.textContent === 'Açık' ? 'Kapalı' : 'Açık';
+            localStorage.setItem('soundEnabled', status.textContent === 'Açık');
+        }
+
+        // Bildirimler toggle
+        function toggleNotifications() {
+            const status = document.getElementById('notifStatus');
+            status.textContent = status.textContent === 'Açık' ? 'Kapalı' : 'Açık';
+            localStorage.setItem('notificationsEnabled', status.textContent === 'Açık');
+        }
+
+        // Çıkış yap
+        async function logout() {
+            await supabase.auth.signOut();
+            window.location.href = 'login.html';
+        }
+
+        // Sayfa yüklendiğinde
+        loadUser();
+
+        // Local storage'dan ayarları yükle
+        const soundEnabled = localStorage.getItem('soundEnabled');
+        const notifEnabled = localStorage.getItem('notificationsEnabled');
+        if (soundEnabled) document.getElementById('soundStatus').textContent = soundEnabled === 'true' ? 'Açık' : 'Kapalı';
+        if (notifEnabled) document.getElementById('notifStatus').textContent = notifEnabled === 'true' ? 'Açık' : 'Kapalı';
+    </script>
+
+    <style>
+        .stats-section {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-card {
+            background: var(--dark);
+            border-radius: var(--radius);
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+        }
+
+        .menu-section {
+            margin-bottom: 6rem;
+        }
+
+        .menu-item {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            margin-bottom: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .menu-item:active {
+            transform: scale(0.98);
+            background: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</body>
+</html>

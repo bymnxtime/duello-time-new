@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Düello Oluştur - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <button onclick="window.location.href='home.html'" class="back-btn">←</button>
+            <h1>⚔️ Düello Oluştur</h1>
+        </div>
+
+        <!-- Form -->
+        <div class="create-duel-form">
+            <div class="form-step" id="step1">
+                <h2 style="margin-bottom: 1rem;">🎯 Konunu Seç</h2>
+                <p style="color: var(--text-gray); margin-bottom: 2rem;">
+                    Hangi konuda uzman olduğunu düşünüyorsun? Arkadaşlarına meydan oku!
+                </p>
+
+                <input
+                    type="text"
+                    id="topicInput"
+                    class="input-mobile"
+                    placeholder="Örn: Futbol Tarihi, Osmanlı İmparatorluğu..."
+                    maxlength="50"
+                >
+
+                <div class="topic-suggestions">
+                    <h4>Popüler Konular:</h4>
+                    <button class="topic-tag" onclick="selectTopic('Futbol')">⚽ Futbol</button>
+                    <button class="topic-tag" onclick="selectTopic('Tarih')">📜 Tarih</button>
+                    <button class="topic-tag" onclick="selectTopic('Bilim')">🔬 Bilim</button>
+                    <button class="topic-tag" onclick="selectTopic('Müzik')">🎵 Müzik</button>
+                    <button class="topic-tag" onclick="selectTopic('Coğrafya')">🌍 Coğrafya</button>
+                    <button class="topic-tag" onclick="selectTopic('Sinema')">🎬 Sinema</button>
+                </div>
+
+                <button
+                    class="btn-primary"
+                    onclick="createDuel()"
+                    id="createBtn"
+                    style="margin-top: 2rem;">
+                    Düello Oluştur 🔥
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <div class="form-step" id="loading" style="display: none; text-align: center;">
+                <div style="font-size: 4rem; animation: bounce 0.6s infinite;">🤖</div>
+                <h3>AI Sorular Hazırlıyor...</h3>
+                <p style="color: var(--text-gray);">
+                    <span id="topicName"></span> konusunda 5 soru üretiliyor
+                </p>
+                <div class="progress-bar" style="margin-top: 2rem;">
+                    <div class="progress-fill" id="aiProgress" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Success -->
+            <div class="form-step" id="success" style="display: none; text-align: center;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🎉</div>
+                <h2>Düello Hazır!</h2>
+                <p style="color: var(--text-gray); margin: 1rem 0;">
+                    Şimdi arkadaşlarını davet et ve meydan okumayı kabul etmelerini bekle!
+                </p>
+
+                <div class="share-link">
+                    <input
+                        type="text"
+                        id="duelLink"
+                        class="input-mobile"
+                        readonly
+                        style="text-align: center; font-weight: 600;"
+                    >
+                    <button class="btn-primary" onclick="copyLink()">
+                        📋 Linki Kopyala
+                    </button>
+                </div>
+
+                <div class="social-share">
+                    <h4>Paylaş:</h4>
+                    <button class="share-btn whatsapp" onclick="shareWhatsApp()">
+                        📱 WhatsApp
+                    </button>
+                    <button class="share-btn twitter" onclick="shareTwitter()">
+                        🐦 Twitter
+                    </button>
+                </div>
+
+                <button class="btn-secondary" onclick="window.location.href='home.html'" style="margin-top: 2rem;">
+                    Ana Menüye Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
+    <script>
+        let currentTopic = '';
+        let duelId = '';
+        let linkCode = '';
+
+        // Konu seç
+        function selectTopic(topic) {
+            document.getElementById('topicInput').value = topic;
+            currentTopic = topic;
+        }
+
+        // Düello oluştur
+        async function createDuel() {
+            const topicInput = document.getElementById('topicInput').value.trim();
+            if (!topicInput) {
+                showToast('Lütfen bir konu girin!', 'warning');
+                return;
+            }
+
+            currentTopic = topicInput;
+
+            // Step 1'i gizle, loading göster
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('topicName').textContent = currentTopic;
+
+            try {
+                // 1. Benzersiz link kodu oluştur
+                linkCode = generateLinkCode();
+
+                // 2. İlk 5 soruyu hazırla (her rakip için farklı sorular üretilecek)
+                const questions = [];
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const q = await duelloAI.generateQuestion(currentTopic);
+                        questions.push(q);
+                    } catch (error) {
+                        // Fallback
+                        const fallback = duelloAI.getFallbackQuestion(currentTopic);
+                        questions.push({...fallback, category: currentTopic});
+                    }
+
+                    // Progress güncelle
+                    const progress = ((i + 1) / 5) * 100;
+                    document.getElementById('aiProgress').style.width = progress + '%';
+
+                    // Rate limiting
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
+
+                // 3. Supabase'e kaydet
+                const { data: { user } } = await supabase.auth.getUser();
+                const username = user.user_metadata?.username || user.email?.split('@')[0] || 'Oyuncu';
+
+                // Challenge oluştur (birden fazla kişi katılabilir)
+                const { data: challenge, error: challengeError } = await supabase
+                    .from('challenges')
+                    .insert({
+                        creator_id: user.id,
+                        creator_name: username,
+                        topic: currentTopic,
+                        link_code: linkCode,
+                        status: 'active'
+                    })
+                    .select()
+                    .single();
+
+                if (challengeError) throw challengeError;
+                duelId = challenge.id;
+
+                // İlk 5 soruyu geçici olarak sakla (her rakip için yeni sorular üretilecek)
+                localStorage.setItem(`challenge_${duelId}_questions`, JSON.stringify(questions));
+
+                // Success ekranına geç
+                showSuccess();
+
+            } catch (error) {
+                console.error('Düello oluşturma hatası:', error);
+                showToast('Düello oluşturulamadı: ' + error.message, 'error');
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('step1').style.display = 'block';
+            }
+        }
+
+        // Success ekranı
+        function showSuccess() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('success').style.display = 'block';
+
+            const link = `${window.location.origin}/duel/${linkCode}`;
+            document.getElementById('duelLink').value = link;
+        }
+
+        // Link kodu oluştur (6 karakter)
+        function generateLinkCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Link kopyala
+        function copyLink() {
+            const linkInput = document.getElementById('duelLink');
+            linkInput.select();
+            document.execCommand('copy');
+            showToast('✓ Link kopyalandı!', 'success');
+        }
+
+        // WhatsApp paylaş
+        function shareWhatsApp() {
+            const link = document.getElementById('duelLink').value;
+            const text = `🔥 ${currentTopic} konusunda seni düelloya davet ediyorum! Katıl: ${link}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        // Twitter paylaş
+        function shareTwitter() {
+            const link = document.getElementById('duelLink').value;
+            const text = `🔥 ${currentTopic} konusunda düello! Katıl: ${link}`;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+        }
+    </script>
+
+    <style>
+        .create-duel-form {
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .topic-suggestions {
+            margin: 2rem 0;
+        }
+
+        .topic-suggestions h4 {
+            margin-bottom: 1rem;
+            color: var(--text-gray);
+        }
+
+        .topic-tag {
+            display: inline-block;
+            background: var(--dark-light);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            padding: 0.6rem 1rem;
+            margin: 0.3rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .topic-tag:active {
+            background: var(--primary);
+            transform: scale(0.95);
+        }
+
+        .share-link {
+            background: var(--dark-light);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            margin: 2rem 0;
+        }
+
+        .social-share {
+            margin: 2rem 0;
+        }
+
+        .social-share h4 {
+            margin-bottom: 1rem;
+        }
+
+        .share-btn {
+            display: block;
+            width: 100%;
+            background: var(--dark-light);
+            border: none;
+            color: var(--text);
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .share-btn:active {
+            transform: scale(0.98);
+        }
+
+        .share-btn.whatsapp {
+            background: #25D366;
+        }
+
+        .share-btn.twitter {
+            background: #1DA1F2;
+        }
+    </style>
+</body>
+</html>

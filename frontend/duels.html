@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Düellolar - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <button onclick="window.location.href='home.html'" class="back-btn">←</button>
+            <h1>⚔️ Düellolar</h1>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('active')">Aktif</button>
+            <button class="tab-btn" onclick="showTab('history')">Geçmiş</button>
+            <button class="tab-btn" onclick="showTab('friends')">Arkadaşlar</button>
+        </div>
+
+        <!-- Aktif Düellolar -->
+        <div id="activeTab" class="tab-content">
+            <div class="empty-state">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">⚔️</div>
+                <h3>Henüz Aktif Düello Yok</h3>
+                <p style="color: var(--text-gray); margin: 1rem 0;">Arkadaşlarınla düello başlat!</p>
+                <button class="btn-primary" onclick="showToast('Yakında!', 'info'); return false;">Yeni Düello Başlat</button>
+            </div>
+        </div>
+
+        <!-- Geçmiş Düellolar -->
+        <div id="historyTab" class="tab-content" style="display: none;">
+            <div class="empty-state">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">📜</div>
+                <h3>Henüz Düello Geçmişin Yok</h3>
+                <p style="color: var(--text-gray);">İlk düellonu başlat!</p>
+            </div>
+        </div>
+
+        <!-- Arkadaşlar -->
+        <div id="friendsTab" class="tab-content" style="display: none;">
+            <div class="search-box">
+                <input type="text" placeholder="Arkadaş ara..." class="input-mobile">
+            </div>
+
+            <div class="empty-state">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">👥</div>
+                <h3>Arkadaş Listesi Boş</h3>
+                <p style="color: var(--text-gray); margin: 1rem 0;">Arkadaş ekle ve düello başlat!</p>
+                <button class="btn-primary" onclick="showToast('Yakında!', 'info'); return false;">Arkadaş Ekle</button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <a href="home.html" class="nav-item">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Ana Sayfa</span>
+            </a>
+            <a href="duels.html" class="nav-item active">
+                <span class="nav-icon">⚔️</span>
+                <span class="nav-label">Düellolar</span>
+            </a>
+            <a href="profile.html" class="nav-item">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profil</span>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script>
+        // Tab değiştir
+        function showTab(tab) {
+            // Tüm tabları gizle
+            document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+            // Seçili tabı göster
+            if (tab === 'active') {
+                document.getElementById('activeTab').style.display = 'block';
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            } else if (tab === 'history') {
+                document.getElementById('historyTab').style.display = 'block';
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            } else if (tab === 'friends') {
+                document.getElementById('friendsTab').style.display = 'block';
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+            }
+        }
+    </script>
+
+    <style>
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--dark-light);
+            padding: 0.5rem;
+            border-radius: var(--radius);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-gray);
+            padding: 0.8rem;
+            border-radius: calc(var(--radius) - 0.25rem);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: var(--text);
+        }
+
+        .tab-btn:active {
+            transform: scale(0.95);
+        }
+
+        .tab-content {
+            margin-bottom: 6rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+
+        .search-box {
+            margin-bottom: 1rem;
+        }
+
+        .duel-card {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .duel-card:active {
+            transform: scale(0.98);
+        }
+    </style>
+</body>
+</html>
