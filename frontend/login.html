@@ -97,6 +97,10 @@
         </div>
     </div>
 
+    <!-- Supabase Client (inline script'ten ÖNCE yüklenmeli) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+
     <script>
         // Check if already logged in
         window.addEventListener('DOMContentLoaded', async () => {
@@ -314,8 +318,6 @@
         }
     </style>
 
-    <!-- Supabase Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js"></script>
+    <!-- Supabase scripts taşındı (yukarıda, inline script'ten önce) -->
 </body>
 </html>

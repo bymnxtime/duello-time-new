@@ -10,8 +10,97 @@
     <div class="mobile-container">
         <!-- Header -->
         <div class="mobile-header">
+            <button onclick="toggleSidebar()" class="icon-btn">☰</button>
             <h1>🎮 Duello Time</h1>
-            <button onclick="logout()" class="icon-btn">🚪</button>
+            <button onclick="window.location.href='profile.html'" class="icon-btn">⚙️</button>
+        </div>
+
+        <!-- Sidebar Overlay -->
+        <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar -->
+        <div id="sidebar" class="sidebar">
+            <!-- Profil Başlığı -->
+            <div class="sidebar-header">
+                <div class="sidebar-avatar">👤</div>
+                <h2 id="sidebarUserName">Kullanıcı</h2>
+                <p id="sidebarUserEmail" style="font-size: 0.9rem; opacity: 0.8;">email@example.com</p>
+                <div class="membership-badge">
+                    <span style="color: #FFD700;">⭐</span> Premium Üye
+                </div>
+            </div>
+
+            <!-- Menü -->
+            <div class="sidebar-menu">
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">HESAP</div>
+                    <a href="profile.html" class="sidebar-item">
+                        <span>👤 Profilim</span>
+                        <span>→</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="showMembershipDetails()">
+                        <span>💎 Üyelik Detayları</span>
+                        <span>→</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="showAccountSettings()">
+                        <span>⚙️ Hesap Ayarları</span>
+                        <span>→</span>
+                    </a>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">AYARLAR</div>
+                    <a href="#" class="sidebar-item" onclick="toggleSidebarSound()">
+                        <span>🔊 Ses Efektleri</span>
+                        <span id="sidebarSoundStatus">Açık</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="toggleSidebarNotif()">
+                        <span>🔔 Bildirimler</span>
+                        <span id="sidebarNotifStatus">Açık</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="showToast('Yakında!', 'info'); return false;">
+                        <span>🌙 Karanlık Mod</span>
+                        <span>Açık</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="showToast('Yakında!', 'info'); return false;">
+                        <span>🔒 Gizlilik</span>
+                        <span>→</span>
+                    </a>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">DESTEK</div>
+                    <a href="#" class="sidebar-item" onclick="showToast('Yakında!', 'info'); return false;">
+                        <span>❓ Yardım & SSS</span>
+                        <span>→</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="showToast('Yakında!', 'info'); return false;">
+                        <span>📧 İletişim</span>
+                        <span>→</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="showToast('Duello Time v1.0', 'info'); return false;">
+                        <span>ℹ️ Hakkında</span>
+                        <span>→</span>
+                    </a>
+                </div>
+
+                <div class="sidebar-section">
+                    <a href="#" class="sidebar-item logout-btn" onclick="logout()">
+                        <span>🚪 Çıkış Yap</span>
+                        <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Üyelik Bilgisi -->
+            <div class="sidebar-footer">
+                <div style="font-size: 0.85rem; color: var(--text-gray);">
+                    Üyelik Tarihi: <strong id="memberSince">01/01/2024</strong>
+                </div>
+                <div style="font-size: 0.85rem; color: var(--text-gray); margin-top: 0.3rem;">
+                    Toplam Oyun: <strong id="sidebarTotalGames">0</strong>
+                </div>
+            </div>
         </div>
 
         <!-- Kullanıcı Bilgisi -->
@@ -27,23 +116,24 @@
         <div class="game-modes">
             <h3>Oyun Modları</h3>
 
-            <!-- Zirve Yarışı -->
+            <!-- Ödüllü Zirve Yarışı -->
             <div class="game-card" onclick="window.location.href='play-zirve.html'">
                 <div class="game-icon">🏆</div>
                 <div class="game-info">
-                    <h4>Zirve Yarışı</h4>
-                    <p>Tek başına oyna, en yüksek puanı topla!</p>
+                    <h4>Ödüllü Zirve Yarışı</h4>
+                    <p>Tek başına oyna, ödül kazan!</p>
                 </div>
                 <div class="game-arrow">→</div>
             </div>
 
-            <!-- Diğer modlar (yakında) -->
-            <div class="game-card disabled">
+            <!-- Düello Ringi -->
+            <div class="game-card" onclick="window.location.href='create-duel.html'">
                 <div class="game-icon">⚔️</div>
                 <div class="game-info">
                     <h4>Düello Ringi</h4>
-                    <p>Yakında...</p>
+                    <p>Arkadaşınla konuda kapış!</p>
                 </div>
+                <div class="game-arrow">→</div>
             </div>
 
             <div class="game-card disabled">
@@ -53,6 +143,22 @@
                     <p>Yakında...</p>
                 </div>
             </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <a href="home.html" class="nav-item active">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Ana Sayfa</span>
+            </a>
+            <a href="duels.html" class="nav-item">
+                <span class="nav-icon">⚔️</span>
+                <span class="nav-label">Düellolar</span>
+            </a>
+            <a href="profile.html" class="nav-item">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profil</span>
+            </a>
         </div>
     </div>
 
@@ -71,6 +177,7 @@
                 }
             } catch (error) {
                 console.error('User load error:', error);
+                showToast('Kullanıcı bilgileri yüklenemedi', 'error');
             }
         }
 
@@ -80,8 +187,204 @@
             window.location.href = 'login.html';
         }
 
+        // Sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+            } else {
+                sidebar.classList.add('open');
+                overlay.classList.add('open');
+
+                // Sidebar açıldığında kullanıcı bilgilerini yükle
+                loadSidebarUser();
+            }
+        }
+
+        // Sidebar kullanıcı bilgilerini yükle
+        async function loadSidebarUser() {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    const username = user.user_metadata?.username || user.email?.split('@')[0] || 'Kullanıcı';
+                    document.getElementById('sidebarUserName').textContent = username;
+                    document.getElementById('sidebarUserEmail').textContent = user.email || '';
+
+                    // Üyelik tarihi
+                    const memberDate = new Date(user.created_at);
+                    document.getElementById('memberSince').textContent = memberDate.toLocaleDateString('tr-TR');
+                }
+            } catch (error) {
+                console.error('Sidebar user load error:', error);
+                showToast('Profil bilgileri yüklenemedi', 'error');
+            }
+        }
+
+        // Üyelik detayları
+        function showMembershipDetails() {
+            showToast('💎 Premium üyeliğiniz aktif', 'success', 4000);
+        }
+
+        // Hesap ayarları
+        function showAccountSettings() {
+            showToast('⚙️ Hesap ayarları yakında aktif olacak', 'info', 3000);
+        }
+
+        // Sidebar ses toggle
+        function toggleSidebarSound() {
+            const status = document.getElementById('sidebarSoundStatus');
+            status.textContent = status.textContent === 'Açık' ? 'Kapalı' : 'Açık';
+            localStorage.setItem('soundEnabled', status.textContent === 'Açık');
+            return false;
+        }
+
+        // Sidebar bildirim toggle
+        function toggleSidebarNotif() {
+            const status = document.getElementById('sidebarNotifStatus');
+            status.textContent = status.textContent === 'Açık' ? 'Kapalı' : 'Açık';
+            localStorage.setItem('notificationsEnabled', status.textContent === 'Açık');
+            return false;
+        }
+
         // Sayfa yüklendiğinde
         loadUser();
+
+        // Local storage'dan ayarları yükle
+        const soundEnabled = localStorage.getItem('soundEnabled');
+        const notifEnabled = localStorage.getItem('notificationsEnabled');
+        if (soundEnabled) document.getElementById('sidebarSoundStatus').textContent = soundEnabled === 'true' ? 'Açık' : 'Kapalı';
+        if (notifEnabled) document.getElementById('sidebarNotifStatus').textContent = notifEnabled === 'true' ? 'Açık' : 'Kapalı';
     </script>
+
+    <style>
+        /* Sidebar Overlay */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 998;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -320px;
+            width: 320px;
+            height: 100%;
+            background: var(--dark-light);
+            z-index: 999;
+            transition: left 0.3s ease;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+
+        .sidebar-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            margin: 0 auto 1rem auto;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .membership-badge {
+            display: inline-block;
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid #FFD700;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 0.8rem;
+        }
+
+        .sidebar-menu {
+            padding: 0.5rem 0;
+        }
+
+        .sidebar-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-gray);
+            padding: 0.5rem 1.5rem;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            color: var(--text);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-item:active {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .logout-btn {
+            color: var(--danger);
+            margin-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-footer {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 1rem;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+    </style>
 </body>
 </html>

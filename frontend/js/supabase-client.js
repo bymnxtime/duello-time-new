@@ -551,3 +551,81 @@ class DuelloBackend {
 
 // Global instance
 const duelloBackend = new DuelloBackend();
+
+// ==================== TOAST NOTIFICATION SYSTEM ====================
+
+/**
+ * Toast notification göster
+ * @param {string} message - Gösterilecek mesaj
+ * @param {string} type - Toast tipi: success, error, warning, info
+ * @param {number} duration - Gösterim süresi (ms)
+ */
+function showToast(message, type = 'info', duration = 3000) {
+    // Container oluştur (yoksa)
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
+
+    // Toast elementi oluştur
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+
+    const icons = {
+        success: '✓',
+        error: '✗',
+        warning: '⚠',
+        info: 'ℹ'
+    };
+
+    toast.innerHTML = `
+        <div class="toast-icon">${icons[type] || icons.info}</div>
+        <div class="toast-message">${message}</div>
+    `;
+
+    container.appendChild(toast);
+
+    // Otomatik kaldır
+    setTimeout(() => {
+        toast.classList.add('removing');
+        setTimeout(() => toast.remove(), 300);
+    }, duration);
+}
+
+// ==================== LOADING OVERLAY ====================
+
+/**
+ * Loading overlay göster
+ * @param {string} message - Gösterilecek mesaj
+ */
+function showLoading(message = 'Yükleniyor...') {
+    let overlay = document.getElementById('loadingOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'loadingOverlay';
+        overlay.className = 'loading-overlay';
+        overlay.innerHTML = `
+            <div style="text-align: center;">
+                <div class="spinner"></div>
+                <p style="color: white; font-size: 1.1rem; margin-top: 1rem;">${message}</p>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+    }
+    overlay.classList.remove('hidden');
+}
+
+/**
+ * Loading overlay gizle
+ */
+function hideLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+// Global olarak kullanılabilir hale getir
+window.showToast = showToast;
+window.showLoading = showLoading;
+window.hideLoading = hideLoading;

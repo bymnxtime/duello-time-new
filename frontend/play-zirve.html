@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zirve Yarışı - Duello Time</title>
+    <title>Ödüllü Zirve Yarışı - Duello Time</title>
     <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
@@ -11,16 +11,18 @@
         <!-- Header -->
         <div class="mobile-header">
             <button onclick="window.location.href='home.html'" class="back-btn">←</button>
-            <h1>🏆 Zirve Yarışı</h1>
+            <h1>🏆 Ödüllü Zirve Yarışı</h1>
         </div>
 
         <!-- Progress -->
-        <div class="progress-bar">
-            <div class="progress-fill" id="progress" style="width: 10%"></div>
-        </div>
-        <div class="progress-text">
-            <span>Soru <span id="currentQ">1</span>/10</span>
-            <span>Puan: <strong id="score">0</strong></span>
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 10%"></div>
+            </div>
+            <div class="progress-text">
+                <span>Soru <span id="currentQ">1</span>/5</span>
+                <span>Puan: <strong id="score">0</strong></span>
+            </div>
         </div>
 
         <!-- Question Card -->
@@ -54,14 +56,17 @@
                 Puan: <strong id="finalScore">0</strong>
             </div>
             <div style="margin: 2rem 0;">
-                Doğru: <span id="correctCount">0</span> / 10
+                Doğru: <span id="correctCount">0</span> / 5
             </div>
             <button onclick="location.reload()" class="btn-primary">Tekrar Oyna</button>
             <button onclick="window.location.href='home.html'" class="btn-secondary">Ana Menü</button>
         </div>
     </div>
 
+    <!-- Supabase CDN önce yüklenmeli -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
+    <script src="js/ai-engine.js"></script>
     <script>
         // Oyun durumu
         let currentQuestion = 0;
@@ -69,87 +74,162 @@
         let correctAnswers = 0;
         let timeLeft = 10;
         let timerInterval = null;
+        let questions = [];
+        let gameStarted = false;
 
-        // Sorular (hardcoded - çalışır durumda)
-        const questions = [
-            {
-                category: "Tarih",
-                question: "Türkiye Cumhuriyeti hangi yıl kuruldu?",
-                options: ["1920", "1923", "1925", "1930"],
-                correct: 1
-            },
-            {
-                category: "Coğrafya",
-                question: "Türkiye'nin başkenti neresidir?",
-                options: ["İstanbul", "Ankara", "İzmir", "Bursa"],
-                correct: 1
-            },
-            {
-                category: "Bilim",
-                question: "Güneş sisteminde kaç gezegen vardır?",
-                options: ["7", "8", "9", "10"],
-                correct: 1
-            },
-            {
-                category: "Spor",
-                question: "Futbolda bir takımda kaç oyuncu sahada olur?",
-                options: ["9", "10", "11", "12"],
-                correct: 2
-            },
-            {
-                category: "Sanat",
-                question: "Mona Lisa tablosunu kim yapmıştır?",
-                options: ["Picasso", "Van Gogh", "Leonardo da Vinci", "Michelangelo"],
-                correct: 2
-            },
-            {
-                category: "Matematik",
-                question: "5 x 8 = ?",
-                options: ["35", "40", "45", "50"],
-                correct: 1
-            },
-            {
-                category: "Edebiyat",
-                question: "Nutuk'un yazarı kimdir?",
-                options: ["Atatürk", "İsmet İnönü", "Nazım Hikmet", "Orhan Pamuk"],
-                correct: 0
-            },
-            {
-                category: "Teknoloji",
-                question: "HTML açılımı nedir?",
-                options: [
-                    "Hyper Text Markup Language",
-                    "High Tech Modern Language",
-                    "Home Tool Markup Language",
-                    "Hyperlinks and Text Markup Language"
-                ],
-                correct: 0
-            },
-            {
-                category: "Müzik",
-                question: "Piyano kaç tuşludur?",
-                options: ["76", "88", "96", "100"],
-                correct: 1
-            },
-            {
-                category: "Genel Kültür",
-                question: "Bir yılda kaç gün vardır?",
-                options: ["364", "365", "366", "367"],
-                correct: 1
-            }
-        ];
+        // Kategori listesi
+        const categories = ["Tarih", "Coğrafya", "Bilim", "Spor", "Sanat",
+                           "Matematik", "Edebiyat", "Teknoloji", "Müzik", "Genel Kültür"];
+
+        // Hazır soru bankası (AI yerine)
+        const questionBank = {
+            "Tarih": [
+                {question: "Türkiye Cumhuriyeti hangi yılda kuruldu?", options: ["1920", "1923", "1925", "1930"], correct: 1},
+                {question: "1. Dünya Savaşı hangi yıl başladı?", options: ["1912", "1914", "1916", "1918"], correct: 1},
+                {question: "Fatih Sultan Mehmet İstanbul'u hangi yıl fethetti?", options: ["1451", "1453", "1455", "1457"], correct: 1},
+                {question: "Kurtuluş Savaşı kaç yıl sürdü?", options: ["2 yıl", "3 yıl", "4 yıl", "5 yıl"], correct: 1},
+                {question: "Atatürk hangi yılda doğdu?", options: ["1879", "1881", "1883", "1885"], correct: 1}
+            ],
+            "Coğrafya": [
+                {question: "Türkiye'nin başkenti?", options: ["İstanbul", "Ankara", "İzmir", "Bursa"], correct: 1},
+                {question: "En büyük okyanus?", options: ["Atlas", "Pasifik", "Hint", "Arktik"], correct: 1},
+                {question: "Dünyanın en yüksek dağı?", options: ["K2", "Everest", "Kangchenjunga", "Lhotse"], correct: 1},
+                {question: "En büyük kıta?", options: ["Afrika", "Asya", "Amerika", "Avrupa"], correct: 1},
+                {question: "Türkiye kaç ile sahip?", options: ["79", "80", "81", "82"], correct: 2}
+            ],
+            "Bilim": [
+                {question: "Su'nun kimyasal formülü?", options: ["H2O", "CO2", "O2", "H2"], correct: 0},
+                {question: "Işık hızı saniyede kaç km?", options: ["100000", "200000", "300000", "400000"], correct: 2},
+                {question: "İnsan vücudunda kaç kemik var?", options: ["186", "206", "226", "246"], correct: 1},
+                {question: "Güneş sisteminde kaç gezegen var?", options: ["7", "8", "9", "10"], correct: 1},
+                {question: "Yer çekimi ivmesi kaç m/s2?", options: ["8.8", "9.8", "10.8", "11.8"], correct: 1}
+            ],
+            "Spor": [
+                {question: "Futbolda kaç oyuncu oynar?", options: ["9", "10", "11", "12"], correct: 2},
+                {question: "Basketbol maçı kaç periyot?", options: ["2", "3", "4", "5"], correct: 2},
+                {question: "Olimpiyatlar kaç yılda bir?", options: ["2", "3", "4", "5"], correct: 2},
+                {question: "Voleybol setleri kaç sayı?", options: ["21", "23", "25", "27"], correct: 2},
+                {question: "Tenis kortunda kaç oyuncu?", options: ["1-2", "2-4", "1-4", "2-6"], correct: 0}
+            ],
+            "Sanat": [
+                {question: "Kaç nota vardır?", options: ["5", "7", "9", "12"], correct: 1},
+                {question: "Mona Lisa'nın ressamı?", options: ["Picasso", "Da Vinci", "Monet", "Van Gogh"], correct: 1},
+                {question: "Guernica tablosunun sanatçısı?", options: ["Dali", "Picasso", "Monet", "Rembrandt"], correct: 1},
+                {question: "Beethoven kaç senfoni besteledi?", options: ["7", "9", "11", "13"], correct: 1},
+                {question: "Keman kaç tellidir?", options: ["3", "4", "5", "6"], correct: 1}
+            ],
+            "Matematik": [
+                {question: "5 çarpı 8 kaçtır?", options: ["35", "40", "45", "50"], correct: 1},
+                {question: "Üçgenin iç açıları toplamı?", options: ["90", "180", "270", "360"], correct: 1},
+                {question: "Pi sayısının yaklaşık değeri?", options: ["2.14", "3.14", "4.14", "5.14"], correct: 1},
+                {question: "Karenin kaç köşesi var?", options: ["3", "4", "5", "6"], correct: 1},
+                {question: "10 üssü 3 kaçtır?", options: ["100", "1000", "10000", "100000"], correct: 1}
+            ],
+            "Edebiyat": [
+                {question: "Nutuk'un yazarı?", options: ["Atatürk", "İnönü", "Nazım", "Orhan"], correct: 0},
+                {question: "Haiku kaç dizelidir?", options: ["2", "3", "4", "5"], correct: 1},
+                {question: "İnce Memed'in yazarı?", options: ["Kemal", "Nazım", "Yaşar", "Orhan"], correct: 2},
+                {question: "Türk edebiyatında ilk roman?", options: ["Araba", "Taaşşuk", "Sergüzeşt", "İntibah"], correct: 1},
+                {question: "Hamlet'in yazarı?", options: ["Dickens", "Shakespeare", "Tolstoy", "Kafka"], correct: 1}
+            ],
+            "Teknoloji": [
+                {question: "HTTP ne demektir?", options: ["HyperText", "HighTech", "HomeText", "HotText"], correct: 0},
+                {question: "İlk bilgisayar hangi yıl?", options: ["1936", "1946", "1956", "1966"], correct: 1},
+                {question: "USB açılımı?", options: ["Universal Serial", "United System", "Ultra Speed", "Unified Standard"], correct: 0},
+                {question: "HTML ne demek?", options: ["Markup", "Modern", "Master", "Module"], correct: 0},
+                {question: "WiFi hangi frekans?", options: ["2.4 GHz", "3.4 GHz", "4.4 GHz", "5.4 GHz"], correct: 0}
+            ],
+            "Müzik": [
+                {question: "Piyano kaç tuşlu?", options: ["76", "88", "96", "100"], correct: 1},
+                {question: "Gitar kaç telli?", options: ["4", "5", "6", "7"], correct: 2},
+                {question: "Türk halk müziği kaç bölge?", options: ["5", "7", "9", "11"], correct: 1},
+                {question: "Beethoven hangi ülkeli?", options: ["Avusturya", "Almanya", "Fransa", "İtalya"], correct: 1},
+                {question: "Rock müziği hangi yıllarda?", options: ["1940", "1950", "1960", "1970"], correct: 1}
+            ],
+            "Genel Kültür": [
+                {question: "Bir yılda kaç gün?", options: ["364", "365", "366", "367"], correct: 1},
+                {question: "Bir saatte kaç dakika?", options: ["50", "60", "70", "80"], correct: 1},
+                {question: "Gökkuşağı kaç renk?", options: ["5", "6", "7", "8"], correct: 2},
+                {question: "Haftada kaç gün var?", options: ["5", "6", "7", "8"], correct: 2},
+                {question: "Yılda kaç ay var?", options: ["10", "11", "12", "13"], correct: 2}
+            ]
+        };
 
         // Oyunu başlat
-        function startGame() {
+        async function startGame() {
+            if (gameStarted) return;
+            gameStarted = true;
+
             currentQuestion = 0;
             score = 0;
             correctAnswers = 0;
+            questions = [];
+
             document.getElementById('gameOver').style.display = 'none';
-            showQuestion();
+            document.getElementById('question').textContent = 'Oyun başlıyor, hazır mısın?';
+            document.getElementById('category').textContent = 'Hazırlan';
+            document.getElementById('options').innerHTML = `
+                <div style="text-align:center;padding:2rem;">
+                    <div class="mascot-bounce" style="font-size:4rem;animation:bounce 0.6s infinite;">🎮</div>
+                    <div style="color:#FFD700;margin-top:1rem;font-size:1.2rem;">Sorular hazırlanıyor...</div>
+                </div>
+            `;
+
+            try {
+                console.log('🤖 AI sorular hazırlıyor...');
+
+                // İlk soruyu hemen fallback'ten al (hızlı başlat)
+                const firstCategory = categories[0];
+                const fallbackQ = questionBank[firstCategory][0];
+                questions.push({ category: firstCategory, ...fallbackQ });
+
+                // Oyunu başlat
+                showQuestion();
+
+                // Arka planda AI ile sorular yükle
+                loadAIQuestions();
+
+            } catch (error) {
+                console.error('Oyun başlatma hatası:', error);
+                document.getElementById('question').textContent = '❌ Hata: ' + error.message;
+                document.getElementById('options').innerHTML = `
+                    <button onclick="location.reload()" class="btn-primary">Tekrar Dene</button>
+                    <button onclick="window.location.href='home.html'" class="btn-secondary">Ana Menü</button>
+                `;
+            }
+        }
+
+        // AI ile sorular yükle (arka planda)
+        async function loadAIQuestions() {
+            for (let i = 1; i < 5; i++) {
+                const category = categories[i];
+
+                try {
+                    // Önce AI'dan dene
+                    const aiQuestion = await duelloAI.generateQuestion(category);
+                    questions.push(aiQuestion);
+                    console.log(`✓ AI soru ${i+1}/5`);
+                } catch (error) {
+                    // AI başarısız - fallback kullan
+                    const fallbackQ = questionBank[category][Math.floor(Math.random() * questionBank[category].length)];
+                    questions.push({ category: category, ...fallbackQ });
+                    console.log(`⚠️ Fallback ${i+1}/5`);
+                }
+
+                // Rate limiting
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
+            console.log('✓ Tüm sorular hazır!');
         }
 
         // Soruyu göster
-        function showQuestion() {
+        async function showQuestion() {
+            // Soru henüz yüklenmediyse bekle
+            while (!questions[currentQuestion]) {
+                document.getElementById('question').textContent = '🤖 AI soru hazırlıyor...';
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+
             const q = questions[currentQuestion];
 
             document.getElementById('currentQ').textContent = currentQuestion + 1;
@@ -157,7 +237,7 @@
             document.getElementById('question').textContent = q.question;
 
             // İlerleme çubuğu
-            const progress = ((currentQuestion + 1) / 10) * 100;
+            const progress = ((currentQuestion + 1) / 5) * 100;
             document.getElementById('progress').style.width = progress + '%';
 
             // Şıkları göster
@@ -205,34 +285,42 @@
             const q = questions[currentQuestion];
             const buttons = document.querySelectorAll('.option-btn');
 
-            // Doğru cevabı göster
-            buttons.forEach((btn, index) => {
-                btn.disabled = true;
-                if (index === q.correct) {
-                    btn.classList.add('correct');
-                }
-                if (index === selected && selected !== q.correct) {
-                    btn.classList.add('wrong');
-                }
-            });
+            // Kullanıcı cevap seçtiyse doğru cevabı göster
+            if (selected !== -1) {
+                buttons.forEach((btn, index) => {
+                    btn.disabled = true;
+                    if (index === q.correct) {
+                        btn.classList.add('correct');
+                    }
+                    if (index === selected && selected !== q.correct) {
+                        btn.classList.add('wrong');
+                    }
+                });
 
-            // Puan hesapla
-            if (selected === q.correct) {
-                correctAnswers++;
-                const points = timeLeft * 10;
-                score += points;
-                document.getElementById('score').textContent = score;
+                // Puan hesapla
+                if (selected === q.correct) {
+                    correctAnswers++;
+                    const points = 10; // Her doğru cevap 10 puan
+                    score += points;
+                    document.getElementById('score').textContent = score;
+                }
+            } else {
+                // Süre bitti, doğru cevabı gösterme, sadece butonları devre dışı bırak
+                buttons.forEach((btn) => {
+                    btn.disabled = true;
+                });
             }
 
-            // Sonraki soruya geç
+            // Sonraki soruya geç (süre bittiyse hemen, cevap verildiyse 1.5 saniye bekle)
+            const delay = selected === -1 ? 500 : 1500;
             setTimeout(() => {
                 currentQuestion++;
-                if (currentQuestion < questions.length) {
+                if (currentQuestion < 5) {
                     showQuestion();
                 } else {
                     showGameOver();
                 }
-            }, 1500);
+            }, delay);
         }
 
         // Oyun bitti ekranı
@@ -248,7 +336,9 @@
         }
 
         // Oyunu başlat
-        startGame();
+        startGame().catch(err => {
+            console.error('Oyun başlatma hatası:', err);
+        });
     </script>
 </body>
 </html>

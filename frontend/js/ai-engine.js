@@ -1,0 +1,228 @@
+// Duello Time - Gemini AI Entegrasyonu
+class DuelloAI {
+    constructor() {
+        // ⚠️ GÜVENLİK: API key artık Supabase Edge Function'da
+        // Edge Function endpoint'i (deploy edildikten sonra güncellenecek)
+        this.edgeFunctionUrl = null; // Henüz deploy edilmedi
+
+        // ⚠️ GEÇİCİ: Edge Function deploy edilene kadar direkt API kullanımı
+        // PRODUCTION'DA BU KODU KALDIR!
+        this.directApiKey = null; // Kendi API key'inizi buraya ekleyin (GEÇİCİ)
+        this.directEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    }
+
+    async generateQuestion(category) {
+        try {
+            // Önce Edge Function'ı dene
+            if (this.edgeFunctionUrl) {
+                return await this.generateViaEdgeFunction(category);
+            }
+
+            // Fallback: Direkt API (GEÇİCİ - GÜVENLİ DEĞİL!)
+            if (this.directApiKey) {
+                console.warn('⚠️ GÜVENLİK UYARISI: Direkt API kullanılıyor. Edge Function deploy edin!');
+                return await this.generateViaDirect API(category);
+            }
+
+            throw new Error('API yapılandırması eksik. Edge Function deploy edin veya geçici API key ekleyin.');
+
+        } catch (error) {
+            console.error('Soru üretimi hatası:', error);
+            throw error;
+        }
+    }
+
+    // Supabase Edge Function üzerinden soru üret (GÜVENLİ)
+    async generateViaEdgeFunction(category) {
+        const response = await fetch(this.edgeFunctionUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${supabase.auth.session()?.access_token}`
+            },
+            body: JSON.stringify({ category })
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('Edge Function Error:', response.status, errorText);
+            throw new Error(`Edge Function Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) {
+            throw new Error(data.error || 'Soru üretilemedi');
+        }
+
+        return data.question;
+    }
+
+    // Direkt API çağrısı (GEÇİCİ - GÜVENSİZ!)
+    async generateViaDirectAPI(category) {
+        const randomId = Math.floor(Math.random() * 100000);
+        const prompt = `${category} sorusu uret. JSON formatinda:
+{"q":"soru metni","o":["A","B","C","D"],"c":0}
+
+Kurallar:
+- Soru kisa (max 50 karakter)
+- Secenekler kisa (max 15 karakter)
+- Ozel karakter kullanma (apostrof, tirnak, vs)
+- Basit Turkce
+- ID: ${randomId}
+
+SADECE JSON yaz, baska hicbir sey yazma.`;
+
+        const response = await fetch(`${this.directEndpoint}?key=${this.directApiKey}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [{
+                        text: prompt
+                    }]
+                }],
+                generationConfig: {
+                    temperature: 0.9,
+                    topK: 40,
+                    topP: 0.95,
+                    maxOutputTokens: 1024,
+                }
+            })
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('API Error:', response.status, errorText);
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+            const data = await response.json();
+            console.log('API Response:', data);
+
+            // Gemini response'dan text'i çıkar
+            const generatedText = data.candidates[0].content.parts[0].text;
+            console.log('AI Response:', generatedText.substring(0, 100) + '...');
+
+            // Regex ile direkt soru verilerini çıkar (JSON parse etmeden)
+            const qMatch = generatedText.match(/"q"\s*:\s*"([^"]+)"/);
+            const oMatch = generatedText.match(/"o"\s*:\s*\[(.*?)\]/s);
+            const cMatch = generatedText.match(/"c"\s*:\s*(\d+)/);
+
+            if (qMatch && oMatch && cMatch) {
+                // Başarılı - regex ile çıkarıldı
+                const options = oMatch[1]
+                    .match(/"([^"]+)"/g)
+                    .map(s => s.replace(/"/g, ''))
+                    .slice(0, 4);
+
+                if (options.length === 4) {
+                    const questionData = {
+                        question: qMatch[1],
+                        options: options,
+                        correctAnswer: parseInt(cMatch[1])
+                    };
+
+                    console.log('✓ AI soru başarılı:', questionData.question);
+
+                    return {
+                        category: category,
+                        ...questionData
+                    };
+                }
+            }
+
+            // Regex başarısız - fallback kullan
+            console.warn('⚠️ AI parsing başarısız, fallback kullanılıyor');
+            throw new Error('Could not extract question data');
+
+        } catch (error) {
+            console.error('AI Question Generation Error:', error);
+            throw error;
+        }
+    }
+
+    async generateQuestions(category, count = 1) {
+        const questions = [];
+
+        for (let i = 0; i < count; i++) {
+            try {
+                const question = await this.generateQuestion(category);
+                questions.push(question);
+
+                // Rate limiting - API'ye çok hızlı istek atmayalım
+                if (i < count - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            } catch (error) {
+                console.error(`Failed to generate question ${i + 1}:`, error);
+                // Hata durumunda fallback soru ekle
+                questions.push(this.getFallbackQuestion(category));
+            }
+        }
+
+        return questions;
+    }
+
+    getFallbackQuestion(category) {
+        const fallbacks = {
+            "Tarih": [
+                {question: "Türkiye Cumhuriyeti hangi yılda kuruldu?", options: ["1920", "1923", "1925", "1930"], correctAnswer: 1},
+                {question: "1. Dünya Savaşı hangi yıl başladı?", options: ["1912", "1914", "1916", "1918"], correctAnswer: 1},
+                {question: "Atatürk kaç yılında doğdu?", options: ["1879", "1881", "1883", "1885"], correctAnswer: 1}
+            ],
+            "Coğrafya": [
+                {question: "Türkiye'nin başkenti neresidir?", options: ["İstanbul", "Ankara", "İzmir", "Bursa"], correctAnswer: 1},
+                {question: "En büyük okyanus hangisidir?", options: ["Atlas", "Pasifik", "Hint", "Arktik"], correctAnswer: 1},
+                {question: "Dünya'nın en büyük çölü?", options: ["Gobi", "Kalahari", "Sahra", "Arabistan"], correctAnswer: 2}
+            ],
+            "Bilim": [
+                {question: "Su'nun kimyasal formülü nedir?", options: ["H2O", "CO2", "O2", "H2"], correctAnswer: 0},
+                {question: "Işık hızı saniyede kaç km?", options: ["100000", "200000", "300000", "400000"], correctAnswer: 2},
+                {question: "İnsan vücudunda kaç kemik var?", options: ["186", "206", "226", "246"], correctAnswer: 1}
+            ],
+            "Spor": [
+                {question: "Futbolda kaç oyuncu oynar?", options: ["9", "10", "11", "12"], correctAnswer: 2},
+                {question: "Basketbol maçı kaç periyottur?", options: ["2", "3", "4", "5"], correctAnswer: 2},
+                {question: "Olimpiyatlar kaç yılda bir?", options: ["2", "3", "4", "5"], correctAnswer: 2}
+            ],
+            "Sanat": [
+                {question: "Kaç nota vardır?", options: ["5", "7", "9", "12"], correctAnswer: 1},
+                {question: "Guernica tablosunun sanatçısı?", options: ["Dali", "Picasso", "Monet", "Van Gogh"], correctAnswer: 1}
+            ],
+            "Matematik": [
+                {question: "5 çarpı 8 kaçtır?", options: ["35", "40", "45", "50"], correctAnswer: 1},
+                {question: "Bir üçgenin iç açıları toplamı?", options: ["90", "180", "270", "360"], correctAnswer: 1},
+                {question: "Pi sayısının yaklaşık değeri?", options: ["2.14", "3.14", "4.14", "5.14"], correctAnswer: 1}
+            ],
+            "Edebiyat": [
+                {question: "Nutuk'un yazarı kimdir?", options: ["Atatürk", "İnönü", "Nazım", "Orhan"], correctAnswer: 0},
+                {question: "Haiku kaç dizelidir?", options: ["2", "3", "4", "5"], correctAnswer: 1}
+            ],
+            "Teknoloji": [
+                {question: "HTTP ne demektir?", options: ["HyperText", "HighTech", "HomeText", "HotText"], correctAnswer: 0},
+                {question: "İlk bilgisayar hangi yıl yapıldı?", options: ["1936", "1946", "1956", "1966"], correctAnswer: 1}
+            ],
+            "Müzik": [
+                {question: "Piyano kaç tuşludur?", options: ["76", "88", "96", "100"], correctAnswer: 1},
+                {question: "Gitar kaç tellidir?", options: ["4", "5", "6", "7"], correctAnswer: 2}
+            ],
+            "Genel Kültür": [
+                {question: "Bir yılda kaç gün vardır?", options: ["364", "365", "366", "367"], correctAnswer: 1},
+                {question: "Bir saatte kaç dakika var?", options: ["50", "60", "70", "80"], correctAnswer: 1}
+            ]
+        };
+
+        const categoryQuestions = fallbacks[category] || fallbacks["Genel Kültür"];
+        const randomQuestion = categoryQuestions[Math.floor(Math.random() * categoryQuestions.length)];
+
+        return {
+            category: category,
+            ...randomQuestion
+        };
+    }
+}
+
+// Global instance
+window.duelloAI = new DuelloAI();
