@@ -7,7 +7,7 @@ class DuelloAI {
 
         // ⚠️ GEÇİCİ: Edge Function deploy edilene kadar direkt API kullanımı
         // PRODUCTION'DA BU KODU KALDIR!
-        this.directApiKey = null; // Kendi API key'inizi buraya ekleyin (GEÇİCİ)
+        this.directApiKey = 'AIzaSyC0MuTm-r808qwwzGBnHEzzmoUWC6t_mFc'; // GEÇİCİ - GÜVENLİ DEĞİL!
         this.directEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
     }
 
