@@ -1,4 +1,4 @@
--- Düello Ringi için Supabase SQL Schema (Güncellenmiş - 1vN + Farklı Sorular)
+-- Düello Ringi için Supabase SQL Schema (Güncellenmiş - Aynı Sorular + Zaman Bazlı)
 
 -- 1. Challenges (Ana meydan okuma - birden fazla kişi katılabilir)
 CREATE TABLE IF NOT EXISTS challenges (
@@ -11,7 +11,18 @@ CREATE TABLE IF NOT EXISTS challenges (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- 2. Matches (Her rakip için ayrı maç - farklı sorularla)
+-- 2. Challenge Questions (Challenge'a ait sorular - tüm katılımcılar için aynı)
+CREATE TABLE IF NOT EXISTS challenge_questions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    challenge_id UUID REFERENCES challenges(id) ON DELETE CASCADE,
+    question_index INTEGER NOT NULL,
+    question TEXT NOT NULL,
+    options JSONB NOT NULL,
+    correct_answer INTEGER NOT NULL,
+    UNIQUE(challenge_id, question_index)
+);
+
+-- 3. Matches (Her rakip için ayrı maç - aynı sorularla)
 CREATE TABLE IF NOT EXISTS matches (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     challenge_id UUID REFERENCES challenges(id) ON DELETE CASCADE,
@@ -26,17 +37,6 @@ CREATE TABLE IF NOT EXISTS matches (
     started_at TIMESTAMP DEFAULT NOW(),
     completed_at TIMESTAMP,
     UNIQUE(challenge_id, opponent_id)
-);
-
--- 3. Match Questions (Her maçın kendi 5 sorusu)
-CREATE TABLE IF NOT EXISTS match_questions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    match_id UUID REFERENCES matches(id) ON DELETE CASCADE,
-    question_index INTEGER NOT NULL,
-    question TEXT NOT NULL,
-    options JSONB NOT NULL,
-    correct_answer INTEGER NOT NULL,
-    UNIQUE(match_id, question_index)
 );
 
 -- 4. Answers (Cevaplar + 24 saat deadline)
@@ -66,5 +66,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 -- İndeksler
 CREATE INDEX IF NOT EXISTS idx_challenges_link ON challenges(link_code);
+CREATE INDEX IF NOT EXISTS idx_challenge_questions ON challenge_questions(challenge_id);
 CREATE INDEX IF NOT EXISTS idx_matches_challenge ON matches(challenge_id);
 CREATE INDEX IF NOT EXISTS idx_answers_deadline ON answers(deadline);

@@ -107,6 +107,16 @@
         let duelId = '';
         let linkCode = '';
 
+        // Sayfa yüklendiğinde URL'den topic parametresini kontrol et
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const topic = urlParams.get('topic');
+            if (topic) {
+                document.getElementById('topicInput').value = topic;
+                currentTopic = topic;
+            }
+        });
+
         // Konu seç
         function selectTopic(topic) {
             document.getElementById('topicInput').value = topic;
@@ -172,8 +182,20 @@
                 if (challengeError) throw challengeError;
                 duelId = challenge.id;
 
-                // İlk 5 soruyu geçici olarak sakla (her rakip için yeni sorular üretilecek)
-                localStorage.setItem(`challenge_${duelId}_questions`, JSON.stringify(questions));
+                // Soruları challenge_questions tablosuna kaydet (tüm katılımcılar aynı soruları görecek)
+                const questionInserts = questions.map((q, index) => ({
+                    challenge_id: challenge.id,
+                    question_index: index,
+                    question: q.question,
+                    options: q.options,
+                    correct_answer: q.correct
+                }));
+
+                const { error: questionsError } = await supabase
+                    .from('challenge_questions')
+                    .insert(questionInserts);
+
+                if (questionsError) throw questionsError;
 
                 // Success ekranına geç
                 showSuccess();

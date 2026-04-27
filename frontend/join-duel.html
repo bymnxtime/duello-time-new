@@ -166,26 +166,13 @@
         async function acceptDuel() {
             const btn = document.getElementById('acceptBtn');
             btn.disabled = true;
-            btn.textContent = '🤖 AI Sorular Hazırlıyor...';
+            btn.textContent = 'Düello Başlatılıyor...';
 
             try {
                 const { data: { user } } = await supabase.auth.getUser();
                 const username = user.user_metadata?.username || user.email?.split('@')[0] || 'Oyuncu';
 
-                // 1. Bu rakip için özel 5 soru üret
-                const questions = [];
-                for (let i = 0; i < 5; i++) {
-                    try {
-                        const q = await duelloAI.generateQuestion(challengeData.topic);
-                        questions.push(q);
-                    } catch (error) {
-                        const fallback = duelloAI.getFallbackQuestion(challengeData.topic);
-                        questions.push({...fallback, category: challengeData.topic});
-                    }
-                    await new Promise(resolve => setTimeout(resolve, 800));
-                }
-
-                // 2. Match oluştur
+                // 1. Match oluştur (challenge'daki mevcut soruları kullanacak)
                 const { data: match, error: matchError } = await supabase
                     .from('matches')
                     .insert({
@@ -194,7 +181,7 @@
                         opponent_id: user.id,
                         opponent_name: username,
                         status: 'active',
-                        current_turn: challengeData.creator_id, // İlk sıra challenge oluşturanda
+                        current_turn: null, // Aynı anda oynayabilirler
                         current_question_index: 0
                     })
                     .select()
@@ -202,46 +189,45 @@
 
                 if (matchError) throw matchError;
 
-                // 3. Soruları kaydet
-                const questionInserts = questions.map((q, index) => ({
-                    match_id: match.id,
-                    question_index: index,
-                    question: q.question,
-                    options: q.options,
-                    correct_answer: q.correctAnswer
-                }));
+                // 2. Her iki oyuncu için answer kayıtları oluştur
+                const deadline = new Date();
+                deadline.setHours(deadline.getHours() + 24);
 
-                const { error: questionsError } = await supabase
-                    .from('match_questions')
-                    .insert(questionInserts);
-
-                if (questionsError) throw questionsError;
-
-                // 4. İlk soru için answer kaydı oluştur (challenge sahibi için)
-                const firstDeadline = new Date();
-                firstDeadline.setHours(firstDeadline.getHours() + 24);
+                const answerInserts = [];
+                // Her soru için her iki oyuncu için answer kaydı
+                for (let i = 0; i < 5; i++) {
+                    answerInserts.push(
+                        {
+                            match_id: match.id,
+                            user_id: challengeData.creator_id,
+                            question_index: i,
+                            deadline: deadline.toISOString()
+                        },
+                        {
+                            match_id: match.id,
+                            user_id: user.id,
+                            question_index: i,
+                            deadline: deadline.toISOString()
+                        }
+                    );
+                }
 
                 await supabase
                     .from('answers')
-                    .insert({
-                        match_id: match.id,
-                        user_id: challengeData.creator_id,
-                        question_index: 0,
-                        deadline: firstDeadline.toISOString()
-                    });
+                    .insert(answerInserts);
 
-                // 5. Bildirim gönder (challenge sahibine)
+                // 3. Bildirim gönder (challenge sahibine)
                 await supabase
                     .from('notifications')
                     .insert({
                         user_id: challengeData.creator_id,
                         match_id: match.id,
                         type: 'challenge_accepted',
-                        message: `${username} düellonu kabul etti! Sıra sende.`
+                        message: `${username} düellonu kabul etti! Oyun başladı.`
                     });
 
-                // Bekleme odasına yönlendir
-                window.location.href = 'waiting-room.html?match=' + match.id;
+                // Oyun sayfasına yönlendir
+                window.location.href = 'play-duel.html?match=' + match.id;
 
             } catch (error) {
                 console.error('Düello katılım hatası:', error);

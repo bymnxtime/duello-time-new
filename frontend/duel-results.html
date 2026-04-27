@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonuçlar - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <h1>🏆 Düello Sonuçları</h1>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" style="text-align: center; padding: 2rem; display: none;">
+            <div style="font-size: 4rem; animation: bounce 0.6s infinite;">📊</div>
+            <h3>Sonuçlar Hesaplanıyor...</h3>
+        </div>
+
+        <!-- Sonuç Ekranı -->
+        <div id="resultsScreen" style="display: none; padding: 1rem;">
+            <!-- Kazanan Kartı -->
+            <div class="winner-card" id="winnerCard">
+                <div class="winner-icon">🏆</div>
+                <h2 class="winner-name" id="winnerName">Kazanan</h2>
+                <div class="winner-stats">
+                    <div class="stat">
+                        <div class="stat-label">Toplam Puan</div>
+                        <div class="stat-value" id="winnerScore">50</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Doğru Cevap</div>
+                        <div class="stat-value" id="winnerCorrect">5/5</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Toplam Süre</div>
+                        <div class="stat-value" id="winnerTime">35s</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VS Bölümü -->
+            <div class="vs-divider">
+                <div class="vs-circle">VS</div>
+            </div>
+
+            <!-- Kaybeden Kartı -->
+            <div class="loser-card">
+                <div class="player-stats">
+                    <h3 class="player-name" id="loserName">Rakip</h3>
+                    <div class="stats-row">
+                        <div class="stat-mini">
+                            <span class="stat-mini-label">Puan:</span>
+                            <span class="stat-mini-value" id="loserScore">40</span>
+                        </div>
+                        <div class="stat-mini">
+                            <span class="stat-mini-label">Doğru:</span>
+                            <span class="stat-mini-value" id="loserCorrect">4/5</span>
+                        </div>
+                        <div class="stat-mini">
+                            <span class="stat-mini-label">Süre:</span>
+                            <span class="stat-mini-value" id="loserTime">42s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detaylı Karşılaştırma -->
+            <div class="comparison-section">
+                <h3 style="text-align: center; margin: 2rem 0 1rem;">📋 Soru Bazında Karşılaştırma</h3>
+                <div id="questionComparison">
+                    <!-- Question comparison items will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Aksiyonlar -->
+            <div class="actions-section">
+                <button class="btn-primary" onclick="rematch()">
+                    🔄 Tekrar Düello
+                </button>
+                <button class="btn-secondary" onclick="shareResult()">
+                    📱 Sonucu Paylaş
+                </button>
+                <button class="btn-secondary" onclick="newDuel()">
+                    ⚔️ Bu Konuda Yeni Düello
+                </button>
+                <button class="btn-secondary" onclick="goHome()">
+                    🏠 Ana Menü
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script>
+        let matchId = '';
+        let matchData = null;
+        let creatorAnswers = [];
+        let opponentAnswers = [];
+        let questions = [];
+        let currentUserId = null;
+
+        // Sayfa yüklendiğinde
+        window.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            matchId = urlParams.get('match');
+
+            if (!matchId) {
+                showToast('Geçersiz sonuç!', 'error');
+                setTimeout(() => window.location.href = 'home.html', 1500);
+                return;
+            }
+
+            await loadResults();
+        });
+
+        // Sonuçları yükle
+        async function loadResults() {
+            document.getElementById('loading').style.display = 'block';
+
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                currentUserId = user.id;
+
+                // Match bilgilerini al
+                const { data: match, error: matchError } = await supabase
+                    .from('matches')
+                    .select('*, challenges(topic, creator_name)')
+                    .eq('id', matchId)
+                    .single();
+
+                if (matchError || !match) {
+                    throw new Error('Düello bulunamadı');
+                }
+
+                matchData = match;
+
+                // Soruları al
+                const { data: questionsData } = await supabase
+                    .from('challenge_questions')
+                    .select('*')
+                    .eq('challenge_id', match.challenge_id)
+                    .order('question_index');
+
+                questions = questionsData;
+
+                // Cevapları al
+                const { data: answersData } = await supabase
+                    .from('answers')
+                    .select('*')
+                    .eq('match_id', matchId)
+                    .order('question_index');
+
+                // Cevapları ayır
+                creatorAnswers = answersData.filter(a => a.user_id === match.creator_id);
+                opponentAnswers = answersData.filter(a => a.user_id === match.opponent_id);
+
+                // Sonuçları hesapla ve göster
+                displayResults();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('resultsScreen').style.display = 'block';
+
+            } catch (error) {
+                console.error('Sonuç yükleme hatası:', error);
+                showToast('Hata: ' + error.message, 'error');
+                setTimeout(() => window.location.href = 'home.html', 2000);
+            }
+        }
+
+        // Sonuçları göster
+        function displayResults() {
+            const creatorScore = matchData.creator_score;
+            const opponentScore = matchData.opponent_score;
+
+            const creatorCorrect = creatorAnswers.filter(a => a.is_correct).length;
+            const opponentCorrect = opponentAnswers.filter(a => a.is_correct).length;
+
+            const creatorTime = creatorAnswers.reduce((sum, a) => sum + (a.time_taken || 0), 0);
+            const opponentTime = opponentAnswers.reduce((sum, a) => sum + (a.time_taken || 0), 0);
+
+            const creatorName = matchData.challenges.creator_name;
+            const opponentName = matchData.opponent_name;
+
+            // Kazananı belirle (önce puan, eşitse doğru sayısı, eşitse süre)
+            let winner, loser, winnerScore, loserScore, winnerCorrect, loserCorrect, winnerTime, loserTime;
+
+            if (creatorScore > opponentScore ||
+                (creatorScore === opponentScore && creatorCorrect > opponentCorrect) ||
+                (creatorScore === opponentScore && creatorCorrect === opponentCorrect && creatorTime < opponentTime)) {
+                winner = creatorName;
+                loser = opponentName;
+                winnerScore = creatorScore;
+                loserScore = opponentScore;
+                winnerCorrect = creatorCorrect;
+                loserCorrect = opponentCorrect;
+                winnerTime = creatorTime;
+                loserTime = opponentTime;
+            } else {
+                winner = opponentName;
+                loser = creatorName;
+                winnerScore = opponentScore;
+                loserScore = creatorScore;
+                winnerCorrect = opponentCorrect;
+                loserCorrect = creatorCorrect;
+                winnerTime = opponentTime;
+                loserTime = creatorTime;
+            }
+
+            // UI güncelle
+            document.getElementById('winnerName').textContent = winner;
+            document.getElementById('winnerScore').textContent = winnerScore;
+            document.getElementById('winnerCorrect').textContent = `${winnerCorrect}/5`;
+            document.getElementById('winnerTime').textContent = `${winnerTime}s`;
+
+            document.getElementById('loserName').textContent = loser;
+            document.getElementById('loserScore').textContent = loserScore;
+            document.getElementById('loserCorrect').textContent = `${loserCorrect}/5`;
+            document.getElementById('loserTime').textContent = `${loserTime}s`;
+
+            // Berabere ise
+            if (creatorScore === opponentScore && creatorCorrect === opponentCorrect && creatorTime === opponentTime) {
+                document.getElementById('winnerCard').querySelector('.winner-icon').textContent = '🤝';
+                document.getElementById('winnerName').textContent = 'Berabere!';
+            }
+
+            // Soru karşılaştırması
+            displayQuestionComparison();
+        }
+
+        // Soru bazında karşılaştırma
+        function displayQuestionComparison() {
+            const container = document.getElementById('questionComparison');
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const creatorAnswer = creatorAnswers.find(a => a.question_index === index);
+                const opponentAnswer = opponentAnswers.find(a => a.question_index === index);
+
+                const div = document.createElement('div');
+                div.className = 'comparison-item';
+                div.innerHTML = `
+                    <div class="comparison-header">
+                        <strong>Soru ${index + 1}:</strong> ${q.question}
+                    </div>
+                    <div class="comparison-stats">
+                        <div class="player-answer ${creatorAnswer?.is_correct ? 'correct-answer' : 'wrong-answer'}">
+                            <div class="player-label">${matchData.challenges.creator_name}</div>
+                            <div class="answer-details">
+                                ${creatorAnswer?.is_correct ? '✓' : '✗'}
+                                ${creatorAnswer?.selected_answer !== null ? q.options[creatorAnswer.selected_answer] : 'Cevapsız'}
+                                ${creatorAnswer?.time_taken ? `(${creatorAnswer.time_taken}s)` : ''}
+                            </div>
+                        </div>
+                        <div class="player-answer ${opponentAnswer?.is_correct ? 'correct-answer' : 'wrong-answer'}">
+                            <div class="player-label">${matchData.opponent_name}</div>
+                            <div class="answer-details">
+                                ${opponentAnswer?.is_correct ? '✓' : '✗'}
+                                ${opponentAnswer?.selected_answer !== null ? q.options[opponentAnswer.selected_answer] : 'Cevapsız'}
+                                ${opponentAnswer?.time_taken ? `(${opponentAnswer.time_taken}s)` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="correct-answer-label">
+                        Doğru cevap: ${q.options[q.correct_answer]}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Tekrar düello
+        function rematch() {
+            window.location.href = `create-duel.html?topic=${encodeURIComponent(matchData.challenges.topic)}`;
+        }
+
+        // Sonucu paylaş
+        function shareResult() {
+            const winner = document.getElementById('winnerName').textContent;
+            const score = document.getElementById('winnerScore').textContent;
+            const text = `🏆 ${winner} ${matchData.challenges.topic} konusunda düelloda kazandı! (${score} puan)\n\nSen de katıl: ${window.location.origin}`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Duello Time Sonuç',
+                    text: text
+                });
+            } else {
+                // WhatsApp fallback
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+            }
+        }
+
+        // Yeni düello
+        function newDuel() {
+            window.location.href = `create-duel.html?topic=${encodeURIComponent(matchData.challenges.topic)}`;
+        }
+
+        // Ana menü
+        function goHome() {
+            window.location.href = 'home.html';
+        }
+    </script>
+
+    <style>
+        .winner-card {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            color: #000;
+        }
+
+        .winner-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .winner-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .winner-stats {
+            display: flex;
+            justify-content: space-around;
+            gap: 1rem;
+        }
+
+        .stat {
+            flex: 1;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            margin-bottom: 0.3rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .vs-divider {
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .vs-circle {
+            display: inline-block;
+            background: var(--dark-light);
+            color: var(--text);
+            width: 50px;
+            height: 50px;
+            line-height: 50px;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .loser-card {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .player-stats {
+            text-align: center;
+        }
+
+        .player-name {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 1rem;
+        }
+
+        .stat-mini {
+            flex: 1;
+        }
+
+        .stat-mini-label {
+            color: var(--text-gray);
+            font-size: 0.85rem;
+            display: block;
+        }
+
+        .stat-mini-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: block;
+            margin-top: 0.3rem;
+        }
+
+        .comparison-section {
+            margin: 2rem 0;
+        }
+
+        .comparison-item {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .comparison-header {
+            color: var(--text);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .comparison-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .player-answer {
+            background: var(--dark);
+            padding: 0.8rem;
+            border-radius: var(--radius);
+            border-left: 4px solid transparent;
+        }
+
+        .player-answer.correct-answer {
+            border-left-color: #4CAF50;
+        }
+
+        .player-answer.wrong-answer {
+            border-left-color: #ff4444;
+        }
+
+        .player-label {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-bottom: 0.5rem;
+        }
+
+        .answer-details {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .correct-answer-label {
+            margin-top: 1rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #4CAF50;
+            font-size: 0.9rem;
+        }
+
+        .actions-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 2rem;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</body>
+</html>

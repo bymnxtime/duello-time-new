@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Düello - Duello Time</title>
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="mobile-header">
+            <div class="match-info">
+                <div class="topic-badge" id="topicDisplay">Konu</div>
+                <div class="question-counter" id="questionCounter">Soru 1/5</div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" style="text-align: center; padding: 2rem; display: none;">
+            <div style="font-size: 4rem; animation: bounce 0.6s infinite;">🎮</div>
+            <h3>Düello Yükleniyor...</h3>
+        </div>
+
+        <!-- Oyun Ekranı -->
+        <div id="gameScreen" style="display: none;">
+            <!-- Soru -->
+            <div class="question-card">
+                <div class="question-text" id="questionText">Soru yükleniyor...</div>
+
+                <!-- Zamanlayıcı -->
+                <div class="timer-container">
+                    <div class="timer-circle" id="timerCircle">
+                        <span id="timeLeft">10</span>
+                    </div>
+                    <div class="timer-label">saniye</div>
+                </div>
+
+                <!-- Seçenekler -->
+                <div class="options-grid" id="optionsGrid">
+                    <!-- Options will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Progress -->
+            <div class="game-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressBar" style="width: 20%"></div>
+                </div>
+                <div class="score-display">
+                    Doğru: <span id="correctCount">0</span> |
+                    Yanlış: <span id="wrongCount">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script>
+        let matchId = '';
+        let matchData = null;
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let questionStartTime = null;
+        let timerInterval = null;
+        let timeLeft = 10;
+        let userId = null;
+
+        // Sayfa yüklendiğinde
+        window.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            matchId = urlParams.get('match');
+
+            if (!matchId) {
+                showToast('Geçersiz düello!', 'error');
+                setTimeout(() => window.location.href = 'home.html', 1500);
+                return;
+            }
+
+            await loadMatch();
+        });
+
+        // Match bilgilerini yükle
+        async function loadMatch() {
+            document.getElementById('loading').style.display = 'block';
+
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                userId = user.id;
+
+                // Match bilgilerini al
+                const { data: match, error: matchError } = await supabase
+                    .from('matches')
+                    .select('*, challenges(topic)')
+                    .eq('id', matchId)
+                    .single();
+
+                if (matchError || !match) {
+                    throw new Error('Düello bulunamadı');
+                }
+
+                matchData = match;
+
+                // Soruları yükle (challenge_questions'dan)
+                const { data: questionsData, error: questionsError } = await supabase
+                    .from('challenge_questions')
+                    .select('*')
+                    .eq('challenge_id', match.challenge_id)
+                    .order('question_index');
+
+                if (questionsError) throw questionsError;
+
+                questions = questionsData.map(q => ({
+                    question: q.question,
+                    options: q.options,
+                    correct: q.correct_answer,
+                    index: q.question_index
+                }));
+
+                // UI'yi göster
+                document.getElementById('topicDisplay').textContent = match.challenges.topic;
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('gameScreen').style.display = 'block';
+
+                // İlk soruyu göster
+                showQuestion();
+
+            } catch (error) {
+                console.error('Düello yükleme hatası:', error);
+                showToast('Hata: ' + error.message, 'error');
+                setTimeout(() => window.location.href = 'home.html', 2000);
+            }
+        }
+
+        // Soru göster
+        function showQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                finishGame();
+                return;
+            }
+
+            const question = questions[currentQuestionIndex];
+
+            // Soru bilgilerini göster
+            document.getElementById('questionCounter').textContent = `Soru ${currentQuestionIndex + 1}/5`;
+            document.getElementById('questionText').textContent = question.question;
+
+            // Seçenekleri göster
+            const optionsGrid = document.getElementById('optionsGrid');
+            optionsGrid.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => selectAnswer(index);
+                optionsGrid.appendChild(btn);
+            });
+
+            // Progress bar güncelle
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            // Zamanlayıcıyı başlat
+            questionStartTime = Date.now();
+            timeLeft = 10;
+            startTimer();
+        }
+
+        // Zamanlayıcı
+        function startTimer() {
+            document.getElementById('timeLeft').textContent = timeLeft;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timeLeft').textContent = timeLeft;
+
+                // Timer circle animasyonu
+                const circle = document.getElementById('timerCircle');
+                if (timeLeft <= 3) {
+                    circle.style.borderColor = '#ff4444';
+                    circle.style.animation = 'pulse 0.5s infinite';
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    // Süre bitti, yanlış olarak işaretle
+                    selectAnswer(null);
+                }
+            }, 1000);
+        }
+
+        // Cevap seç
+        async function selectAnswer(selectedIndex) {
+            clearInterval(timerInterval);
+
+            const timeTaken = Math.floor((Date.now() - questionStartTime) / 1000);
+            const question = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === question.correct;
+
+            if (isCorrect) {
+                correctCount++;
+                document.getElementById('correctCount').textContent = correctCount;
+            } else {
+                wrongCount++;
+                document.getElementById('wrongCount').textContent = wrongCount;
+            }
+
+            // Seçeneklere feedback göster
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === question.correct) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('wrong');
+                }
+            });
+
+            // Cevabı kaydet
+            try {
+                await supabase
+                    .from('answers')
+                    .update({
+                        selected_answer: selectedIndex,
+                        is_correct: isCorrect,
+                        answered_at: new Date().toISOString(),
+                        time_taken: timeTaken
+                    })
+                    .eq('match_id', matchId)
+                    .eq('user_id', userId)
+                    .eq('question_index', currentQuestionIndex);
+
+                // Skoru güncelle
+                const scoreField = userId === matchData.creator_id ? 'creator_score' : 'opponent_score';
+                const currentScore = userId === matchData.creator_id ? matchData.creator_score : matchData.opponent_score;
+
+                if (isCorrect) {
+                    await supabase
+                        .from('matches')
+                        .update({ [scoreField]: currentScore + 10 })
+                        .eq('id', matchId);
+                }
+
+            } catch (error) {
+                console.error('Cevap kaydetme hatası:', error);
+            }
+
+            // 1.5 saniye sonra sonraki soruya geç
+            setTimeout(() => {
+                currentQuestionIndex++;
+
+                // Timer circle reset
+                const circle = document.getElementById('timerCircle');
+                circle.style.borderColor = '#4CAF50';
+                circle.style.animation = 'none';
+
+                showQuestion();
+            }, 1500);
+        }
+
+        // Oyunu bitir
+        function finishGame() {
+            // Match'i completed olarak işaretle
+            supabase
+                .from('matches')
+                .update({
+                    status: 'completed',
+                    completed_at: new Date().toISOString()
+                })
+                .eq('id', matchId)
+                .then(() => {
+                    // Sonuç ekranına yönlendir
+                    window.location.href = 'duel-results.html?match=' + matchId;
+                });
+        }
+    </script>
+
+    <style>
+        .match-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .topic-badge {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .question-counter {
+            background: var(--dark-light);
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .question-card {
+            background: var(--dark-light);
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 2rem;
+            text-align: center;
+            min-height: 60px;
+        }
+
+        .timer-container {
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .timer-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border: 4px solid #4CAF50;
+            border-radius: 50%;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .timer-label {
+            color: var(--text-gray);
+            margin-top: 0.5rem;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .option-btn {
+            background: var(--dark);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            padding: 1rem;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.98);
+            background: var(--primary);
+        }
+
+        .option-btn.correct {
+            background: #4CAF50;
+            border-color: #4CAF50;
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background: #ff4444;
+            border-color: #ff4444;
+            color: white;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .game-progress {
+            padding: 1rem;
+        }
+
+        .score-display {
+            text-align: center;
+            color: var(--text);
+            margin-top: 1rem;
+            font-weight: 600;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</body>
+</html>
