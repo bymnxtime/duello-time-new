@@ -122,7 +122,7 @@ SADECE JSON yaz, baska hicbir sey yazma.`;
                     const questionData = {
                         question: qMatch[1],
                         options: options,
-                        correctAnswer: parseInt(cMatch[1])
+                        correct: parseInt(cMatch[1])  // UI 'correct' bekliyor
                     };
 
                     console.log('✓ AI soru başarılı:', questionData.question);
